@@ -68,17 +68,21 @@ fn App() -> Element {
 
     rsx! {
         div {
+            id: "app-container",
             style: "width: 100vw; height: 100vh; display: flex; flex-direction: column;",
 
             // Header
             div {
+                id: "app-header",
                 style: "background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);",
                 h1 {
+                    id: "app-title",
                     style: "margin: 0; font-size: 1.5rem;",
                     "🚴 Malaga Bike Lanes"
                 }
                 if let Some(loc) = user_location() {
                     p {
+                        id: "user-location",
                         style: "margin: 0.5rem 0 0 0; font-size: 0.9rem;",
                         "📍 Your location: {loc.lat:.4}, {loc.lng:.4}"
                     }
@@ -88,6 +92,7 @@ fn App() -> Element {
             // Error message
             if let Some(err) = error_msg() {
                 div {
+                    id: "error-message",
                     style: "background: #fee; color: #c33; padding: 1rem; border-left: 4px solid #c33;",
                     "⚠️ {err}"
                 }
@@ -96,12 +101,14 @@ fn App() -> Element {
             // Loading indicator
             if loading() {
                 div {
+                    id: "loading-indicator",
                     style: "flex: 1; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;",
                     "Loading bike lanes data..."
                 }
             } else {
                 // Map
                 div {
+                    id: "map-container",
                     style: "flex: 1; position: relative;",
                     Map {
                         initial_position: MapPosition::new(MALAGA_CENTER.0, MALAGA_CENTER.1, 13.0),
@@ -149,6 +156,7 @@ fn App() -> Element {
 
                 // Stats footer
                 div {
+                    id: "stats-footer",
                     style: "background: #f8f9fa; padding: 0.75rem; text-align: center; border-top: 1px solid #ddd;",
                     "🛣️ {bike_lanes().len()} bike lanes loaded"
                 }

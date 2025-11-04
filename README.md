@@ -60,6 +60,38 @@ The built application will be in the `dist/` directory.
 - **[Leaflet](https://leafletjs.com/)**: Interactive map library
 - **OpenStreetMap**: Map tiles
 - **Web APIs**: Geolocation for position tracking
+- **[Playwright](https://playwright.dev/)**: End-to-end testing framework
+
+## Testing
+
+The application includes comprehensive end-to-end tests using Playwright.
+
+### Run Tests
+
+```bash
+cd playwright-tests
+npm install
+npx playwright install --with-deps
+npx playwright test
+```
+
+### Test with UI
+
+```bash
+cd playwright-tests
+npx playwright test --ui
+```
+
+See [playwright-tests/README.md](playwright-tests/README.md) for detailed testing documentation.
+
+### Test Coverage
+
+- ✅ UI rendering and layout
+- ✅ Map display and interactions
+- ✅ Bike lanes data loading
+- ✅ Geolocation functionality
+- ✅ Error handling
+- ✅ Responsive design
 
 ## License
 
