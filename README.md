@@ -55,7 +55,7 @@ The built application will be in the `dist/` directory.
 
 ## Technology Stack
 
-- **[Dioxus](https://dioxuslabs.com/)**: Rust UI framework
+- **[Dioxus](https://dioxuslabs.com/) 0.7**: Rust UI framework (stable)
 - **[dioxus-leaflet](https://github.com/lheintzmann1/dioxus-leaflet)**: Leaflet map integration for Dioxus
 - **[Leaflet](https://leafletjs.com/)**: Interactive map library
 - **OpenStreetMap**: Map tiles
