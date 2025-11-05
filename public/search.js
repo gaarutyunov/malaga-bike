@@ -1,34 +1,9 @@
 (function() {
     'use strict';
 
-    // Google Places API key - NOTE: Replace with your actual API key
-    // For production, use environment variables or server-side proxy
-    const GOOGLE_MAPS_API_KEY = 'YOUR_API_KEY_HERE';
-
-    // Initialize Google Places Autocomplete Service
-    let autocompleteService = null;
-    let placesService = null;
-    let sessionToken = null;
-
-    // Local Málaga places database
-    let malagaPlaces = null;
-    let useLocalDatabase = false;
-
     // Debounce timer
     let searchTimeout = null;
     const DEBOUNCE_DELAY = 300; // milliseconds
-
-    // Initialize the Google Places API
-    window.initGooglePlacesAPI = function() {
-        if (typeof google !== 'undefined' && google.maps && google.maps.places) {
-            autocompleteService = new google.maps.places.AutocompleteService();
-            placesService = new google.maps.places.PlacesService(document.createElement('div'));
-            sessionToken = new google.maps.places.AutocompleteSessionToken();
-            console.log('Google Places API initialized');
-        } else {
-            console.error('Google Maps JavaScript API not loaded');
-        }
-    };
 
     // Search for places using Málaga City API
     window.searchPlaces = function(query) {
@@ -263,19 +238,5 @@
 
         console.log('Selected place:', name, lat, lng);
     }
-
-    // Load Google Maps JavaScript API
-    window.loadGoogleMapsAPI = function() {
-        if (GOOGLE_MAPS_API_KEY === 'YOUR_API_KEY_HERE') {
-            console.warn('Please set a valid Google Maps API key in search.js');
-            return;
-        }
-
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places&callback=initGooglePlacesAPI`;
-        script.async = true;
-        script.defer = true;
-        document.head.appendChild(script);
-    };
 
 })();
