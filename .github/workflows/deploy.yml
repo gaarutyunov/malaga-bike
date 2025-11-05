@@ -50,6 +50,15 @@ jobs:
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           dx --version
 
+      - name: Configure base path for GitHub Pages
+        run: |
+          # Extract repository name from GITHUB_REPOSITORY (owner/repo)
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          # Add base_path to Dioxus.toml for GitHub Pages deployment
+          sed -i '/\[web\.app\]/a base_path = "'"$REPO_NAME"'"' Dioxus.toml
+          echo "Configured base_path = \"$REPO_NAME\""
+          cat Dioxus.toml
+
       - name: Build application
         run: dx build --release
 
