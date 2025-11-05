@@ -32,25 +32,23 @@ jobs:
         with:
           cache-on-failure: true
 
-      - name: Cache Cargo bin directory
+      - name: Cache Dioxus CLI
+        id: cache-dx
         uses: actions/cache@v4
         with:
-          path: ~/.cargo/bin
-          key: ${{ runner.os }}-cargo-bin-${{ hashFiles('**/Cargo.lock') }}
+          path: ~/.cargo/bin/dx
+          key: ${{ runner.os }}-dx-cli-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-bin-
-
-      - name: Install cargo-binstall
-        run: |
-          if ! command -v cargo-binstall &> /dev/null; then
-            cargo install cargo-binstall
-          fi
+            ${{ runner.os }}-dx-cli-
 
       - name: Install Dioxus CLI
+        if: steps.cache-dx.outputs.cache-hit != 'true'
+        run: cargo install dioxus-cli
+
+      - name: Verify dx is available
         run: |
-          if ! command -v dx &> /dev/null; then
-            cargo binstall dioxus-cli --no-confirm
-          fi
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          dx --version
 
       - name: Build application
         run: dx build --release
