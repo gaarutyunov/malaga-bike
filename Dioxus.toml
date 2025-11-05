@@ -19,6 +19,9 @@ style = [
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
     "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js",
+    "https://unpkg.com/@turf/intersect@7.1.0/dist/turf-intersect.min.js",
+    "https://unpkg.com/@turf/line-intersect@7.1.0/dist/turf-line-intersect.min.js",
+    "https://unpkg.com/@turf/helpers@7.1.0/dist/turf-helpers.min.js",
     "/draw-bike-lanes.js",
     "/search.js"
 ]
@@ -31,6 +34,9 @@ style = [
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
     "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js",
+    "https://unpkg.com/@turf/intersect@7.1.0/dist/turf-intersect.min.js",
+    "https://unpkg.com/@turf/line-intersect@7.1.0/dist/turf-line-intersect.min.js",
+    "https://unpkg.com/@turf/helpers@7.1.0/dist/turf-helpers.min.js",
     "/draw-bike-lanes.js",
     "/search.js"
 ]
