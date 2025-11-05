@@ -4,7 +4,8 @@ default_platform = "web"
 
 [web.app]
 title = "Malaga Bike Lanes"
-base_path = "malaga-bike"
+# base_path is set dynamically in CI for GitHub Pages deployment
+# For local development, no base_path is needed
 
 [web.watcher]
 # Watch the public directory for changes
