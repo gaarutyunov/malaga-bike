@@ -209,6 +209,129 @@ test("shows user location", async ({ page, context }) => {
 });
 ```
 
+## Debug Logging
+
+The test suite includes comprehensive debug logging to help diagnose issues like test freezing or hanging.
+
+### Enable Debug Logging
+
+Run tests with full debug output:
+
+```bash
+DEBUG=1 npm test
+```
+
+This enables:
+- Browser console message capture
+- Network request/response logging (detailed)
+- Page lifecycle events (load, DOMContentLoaded)
+- Page errors and crashes
+- Test start/end timestamps with duration
+- Request failures and error details
+
+### Debug Output Example
+
+```
+[GLOBAL SETUP] Starting Playwright tests...
+[GLOBAL SETUP] Timestamp: 2025-11-05T22:00:00.000Z
+[TEST START] page loads and displays header - 2025-11-05T22:00:00.100Z
+[TEST] Navigating to page...
+[REQUEST] GET http://localhost:8080/
+[RESPONSE] 200 http://localhost:8080/
+[DOM READY] DOM content loaded - 2025-11-05T22:00:00.200Z
+[PAGE LOAD] Page loaded - 2025-11-05T22:00:00.300Z
+[BROWSER CONSOLE LOG] App initialized
+[TEST] Page navigation complete
+[TEST] Locating header element...
+[TEST] Checking header visibility...
+[TEST END] page loads and displays header - Status: passed - Duration: 1234ms
+```
+
+### Debugging Hanging/Freezing Tests
+
+If tests hang or freeze:
+
+1. **Run with debug logging and headed mode:**
+   ```bash
+   DEBUG=1 npm run test:headed
+   ```
+
+2. **Check the last log message** to identify where the test stopped
+
+3. **Look for indicators:**
+   - Missing page events (no `[PAGE LOAD]` or `[DOM READY]`)
+   - Stuck network requests (`[REQUEST]` without matching `[RESPONSE]`)
+   - Long gaps between log messages (timestamps show the gap)
+   - `[PAGE ERROR]` or `[PAGE CRASH]` messages
+   - `[REQUEST FAILED]` for network issues
+
+4. **Check web server output:**
+   - stderr is captured from the dev server
+   - Look for Rust compilation errors or panics
+   - Check for port conflicts
+
+### Additional Debug Options
+
+**Enable Rust/Dioxus server logging:**
+
+```bash
+DEBUG=1 RUST_LOG=debug npm test
+```
+
+**Use Playwright Inspector for step-by-step debugging:**
+
+```bash
+npm run test:debug
+```
+
+This opens the Playwright Inspector where you can:
+- Step through test actions one at a time
+- View page state at each step
+- Inspect DOM elements live
+- See network requests as they happen
+- Set breakpoints in test code
+
+### Debug Log Types
+
+The debug logging captures several event types:
+
+| Event Type | Description | When to Use |
+|------------|-------------|-------------|
+| `[TEST START]` / `[TEST END]` | Test lifecycle with timestamps | Track test duration and status |
+| `[TEST]` | Inline test progress logs | See exact step where test hangs |
+| `[BROWSER CONSOLE]` | Browser console.log/warn/error | Debug JavaScript issues |
+| `[PAGE ERROR]` | Uncaught JavaScript errors | Find runtime errors |
+| `[PAGE CRASH]` | Browser page crashes | Diagnose severe issues |
+| `[REQUEST]` / `[RESPONSE]` | Network activity (DEBUG mode only) | Track API calls and resources |
+| `[REQUEST FAILED]` | Failed network requests | Find network issues |
+| `[PAGE LOAD]` / `[DOM READY]` | Page lifecycle milestones | Verify page loaded correctly |
+| `[DIALOG]` | Alert/confirm/prompt dialogs | Handle unexpected popups |
+
+### Troubleshooting with Debug Logs
+
+**Problem: Test hangs after navigation**
+```
+[TEST] Navigating to page...
+[REQUEST] GET http://localhost:8080/
+<frozen - no more output>
+```
+→ Web server not responding. Check if dx serve is running and no compilation errors.
+
+**Problem: Test hangs waiting for element**
+```
+[TEST] Waiting for map container...
+<frozen - no more output>
+```
+→ Element selector might be wrong or element never appears. Check browser console for JS errors.
+
+**Problem: Page loads but elements don't appear**
+```
+[PAGE LOAD] Page loaded
+[TEST] Waiting for footer...
+<frozen - no more output>
+```
+→ App might have runtime error. Check `[BROWSER CONSOLE ERROR]` and `[PAGE ERROR]` logs.
+
 ## Troubleshooting
 
 ### Tests Timeout
@@ -217,12 +340,14 @@ If tests timeout during the first run:
 - Increase timeout in `playwright.config.js`
 - Wait for Rust compilation to complete (can take 5-10 minutes)
 - Set `reuseExistingServer: true` for development
+- Enable debug logging to see where timeout occurs: `DEBUG=1 npm test`
 
 ### Map Elements Not Found
 
 - Increase `waitForTimeout` before checking for map elements
 - Ensure Leaflet CSS and JS are loaded in `index.html`
 - Check browser console for JavaScript errors
+- Use debug logging to see if page loads correctly
 
 ### Geolocation Tests Fail
 
@@ -236,6 +361,14 @@ If port 8080 is busy:
 - Change port in `playwright.config.js` and test files
 - Kill existing processes: `lsof -ti:8080 | xargs kill`
 - Use `reuseExistingServer: true` to reuse running instances
+
+### Tests Hang or Freeze
+
+1. Run with debug mode: `DEBUG=1 npm run test:headed`
+2. Check console output to identify where test stopped
+3. Look for missing page events or stuck network requests
+4. Review stderr output from the web server
+5. Check for JavaScript errors in browser console
 
 ## CI/CD Integration
 

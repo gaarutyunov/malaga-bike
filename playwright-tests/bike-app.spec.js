@@ -3,14 +3,82 @@ const { test, expect } = require("@playwright/test");
 
 const BASE_URL = "http://localhost:8080";
 
+/**
+ * Global test setup for debugging
+ */
+test.beforeEach(async ({ page }, testInfo) => {
+  const testName = testInfo.title;
+  console.log(`\n[TEST START] ${testName} - ${new Date().toISOString()}`);
+  
+  // Capture console messages
+  page.on('console', msg => {
+    const type = msg.type();
+    const text = msg.text();
+    console.log(`[BROWSER CONSOLE ${type.toUpperCase()}] ${text}`);
+  });
+  
+  // Capture page errors
+  page.on('pageerror', error => {
+    console.error(`[PAGE ERROR] ${error.message}`);
+    console.error(`[PAGE ERROR STACK] ${error.stack}`);
+  });
+  
+  // Capture network requests (detailed logging only in debug mode)
+  if (process.env.DEBUG) {
+    page.on('request', request => {
+      console.log(`[REQUEST] ${request.method()} ${request.url()}`);
+    });
+    
+    page.on('response', response => {
+      console.log(`[RESPONSE] ${response.status()} ${response.url()}`);
+    });
+    
+    page.on('requestfailed', request => {
+      console.error(`[REQUEST FAILED] ${request.url()} - ${request.failure()?.errorText}`);
+    });
+  }
+  
+  // Capture page lifecycle events
+  page.on('load', () => {
+    console.log(`[PAGE LOAD] Page loaded - ${new Date().toISOString()}`);
+  });
+  
+  page.on('domcontentloaded', () => {
+    console.log(`[DOM READY] DOM content loaded - ${new Date().toISOString()}`);
+  });
+  
+  // Log dialog events
+  page.on('dialog', dialog => {
+    console.log(`[DIALOG] ${dialog.type()}: ${dialog.message()}`);
+  });
+  
+  // Log when page crashes
+  page.on('crash', () => {
+    console.error(`[PAGE CRASH] Page crashed! - ${new Date().toISOString()}`);
+  });
+});
+
+test.afterEach(async ({}, testInfo) => {
+  const testName = testInfo.title;
+  const status = testInfo.status;
+  const duration = testInfo.duration;
+  console.log(`[TEST END] ${testName} - Status: ${status} - Duration: ${duration}ms - ${new Date().toISOString()}`);
+});
+
 test.describe("Malaga Bike App - Basic UI", () => {
   test("page loads and displays header", async ({ page }) => {
+    console.log('[TEST] Navigating to page...');
     await page.goto(BASE_URL);
+    console.log('[TEST] Page navigation complete');
 
     // Check if the header is visible using ID
+    console.log('[TEST] Locating header element...');
     const header = page.locator("#app-title");
+    console.log('[TEST] Checking header text...');
     await expect(header).toContainText("Malaga Bike Lanes");
+    console.log('[TEST] Checking header visibility...');
     await expect(header).toBeVisible();
+    console.log('[TEST] Header checks passed');
   });
 
   test("displays loading state initially", async ({ page }) => {
@@ -34,12 +102,17 @@ test.describe("Malaga Bike App - Basic UI", () => {
   });
 
   test("footer displays bike lanes count", async ({ page }) => {
+    console.log('[TEST] Navigating to page...');
     await page.goto(BASE_URL);
+    console.log('[TEST] Page navigation complete');
 
     // Wait for the footer to be visible and contain bike lanes count
+    console.log('[TEST] Waiting for footer to be visible...');
     const footer = page.locator("#stats-footer");
     await expect(footer).toBeVisible({ timeout: 30000 });
+    console.log('[TEST] Footer is visible, checking text...');
     await expect(footer).toContainText("bike lanes loaded", { timeout: 30000 });
+    console.log('[TEST] Footer text check passed');
   });
 
   test("has correct page title", async ({ page }) => {
@@ -54,11 +127,15 @@ test.describe("Malaga Bike App - Basic UI", () => {
 
 test.describe("Malaga Bike App - Map Display", () => {
   test("map container is rendered", async ({ page }) => {
+    console.log('[TEST] Navigating to page...');
     await page.goto(BASE_URL);
+    console.log('[TEST] Page navigation complete');
 
     // Check if Leaflet map container exists
+    console.log('[TEST] Waiting for map container...');
     const mapContainer = page.locator(".leaflet-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
+    console.log('[TEST] Map container is visible');
   });
 
   test("map controls are visible", async ({ page }) => {
@@ -80,16 +157,23 @@ test.describe("Malaga Bike App - Map Display", () => {
 
 test.describe("Malaga Bike App - Bike Lanes", () => {
   test("bike lanes are displayed on map", async ({ page }) => {
+    console.log('[TEST] Navigating to page...');
     await page.goto(BASE_URL);
+    console.log('[TEST] Page navigation complete');
 
     // Wait for SVG paths (bike lanes) to be rendered
+    console.log('[TEST] Waiting for bike lanes SVG paths...');
     const svgPaths = page.locator(".leaflet-overlay-pane svg path");
     await expect(svgPaths.first()).toBeVisible({ timeout: 30000 });
+    console.log('[TEST] First bike lane path is visible');
 
+    console.log('[TEST] Counting bike lane paths...');
     const pathCount = await svgPaths.count();
+    console.log(`[TEST] Found ${pathCount} bike lane paths`);
 
     // Expect at least some bike lanes to be displayed
     expect(pathCount).toBeGreaterThan(0);
+    console.log('[TEST] Bike lanes count check passed');
   });
 
   test("footer shows correct bike lanes count", async ({ page }) => {
@@ -114,11 +198,15 @@ test.describe("Malaga Bike App - Bike Lanes", () => {
 test.describe("Malaga Bike App - Geolocation", () => {
   test("requests geolocation permission", async ({ page }) => {
     // Geolocation permissions and coordinates are already set globally in config
+    console.log('[TEST] Navigating to page with geolocation permissions...');
     await page.goto(BASE_URL);
+    console.log('[TEST] Page navigation complete');
 
     // Check if user location is displayed in header using ID
+    console.log('[TEST] Waiting for user location text...');
     const locationText = page.locator("#user-location");
     await expect(locationText).toBeVisible({ timeout: 15000 });
+    console.log('[TEST] User location is visible');
   });
 
   test("displays user marker on map when location is available", async ({ page }) => {

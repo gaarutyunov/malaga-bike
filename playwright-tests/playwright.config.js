@@ -27,6 +27,10 @@ module.exports = defineConfig({
     permissions: ['geolocation'],
     // Set default geolocation to Malaga center
     geolocation: { latitude: 36.7213, longitude: -4.4214 },
+    // Enable video recording on failure for debugging
+    video: process.env.CI ? 'retain-on-failure' : 'off',
+    // Enable screenshot on failure
+    screenshot: 'only-on-failure',
   },
 
   timeout: 2 * 60 * 1000,
@@ -48,5 +52,13 @@ module.exports = defineConfig({
     reuseExistingServer: !process.env.CI,
     stdout: "ignore",
     stderr: "pipe",
+    // Add environment variables for debugging
+    env: {
+      DEBUG: process.env.DEBUG || '',
+      RUST_LOG: process.env.RUST_LOG || 'info',
+    },
   },
+  
+  // Enable global setup for debugging
+  globalSetup: process.env.DEBUG ? require.resolve('./global-setup.js') : undefined,
 });
