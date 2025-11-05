@@ -17,3 +17,8 @@ Thumbs.db
 
 # Dioxus
 dist/
+
+# Node.js / Jest
+node_modules/
+coverage/
+*.log
