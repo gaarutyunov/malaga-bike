@@ -433,11 +433,12 @@ async fn web_init_map(
 
     // Initialize the MapLibre map (now that the container exists)
     web_sys::console::log_1(&"📍 Initializing MapLibre...".into());
-    let map_result = js_sys::Reflect::get(&window, &"initMalagaBikeMap".into()).and_then(|init_fn| {
-        let args = js_sys::Array::new();
-        args.push(&"map-container".into());
-        js_sys::Reflect::apply(&init_fn.into(), &window, &args)
-    });
+    let map_result =
+        js_sys::Reflect::get(&window, &"initMalagaBikeMap".into()).and_then(|init_fn| {
+            let args = js_sys::Array::new();
+            args.push(&"map-container".into());
+            js_sys::Reflect::apply(&init_fn.into(), &window, &args)
+        });
 
     if let Err(e) = map_result {
         web_sys::console::error_1(&format!("❌ Failed to initialize map: {:?}", e).into());
@@ -477,16 +478,20 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
             err_msg
         })?;
 
-    web_sys::console::log_1(&format!("✅ Fetch response: {} {}", response.status(), response.status_text()).into());
+    web_sys::console::log_1(
+        &format!(
+            "✅ Fetch response: {} {}",
+            response.status(),
+            response.status_text()
+        )
+        .into(),
+    );
 
-    let geojson: GeoJsonFeatureCollection = response
-        .json()
-        .await
-        .map_err(|e| {
-            let err_msg = format!("Failed to parse JSON: {}", e);
-            web_sys::console::error_1(&err_msg.clone().into());
-            err_msg
-        })?;
+    let geojson: GeoJsonFeatureCollection = response.json().await.map_err(|e| {
+        let err_msg = format!("Failed to parse JSON: {}", e);
+        web_sys::console::error_1(&err_msg.clone().into());
+        err_msg
+    })?;
 
     let mut lanes = Vec::new();
 
