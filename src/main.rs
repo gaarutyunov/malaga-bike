@@ -131,6 +131,12 @@ fn App() -> Element {
     });
 
     rsx! {
+        // Add viewport meta tag with viewport-fit for Safari safe areas
+        document::Meta {
+            name: "viewport",
+            content: "width=device-width, initial-scale=1.0, viewport-fit=cover"
+        }
+
         // Load CSS stylesheet using asset macro
         document::Stylesheet { href: STYLES_CSS }
 
