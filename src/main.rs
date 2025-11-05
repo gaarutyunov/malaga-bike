@@ -1,7 +1,23 @@
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
-const BIKE_LANES_URL: &str = "/carriles-bici.geojson";
+// Static assets using Dioxus asset macro
+const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
+const STYLES_CSS: Asset = asset!("/assets/styles.css");
+
+// Icon assets used in Rust components
+const ICON_NAV: Asset = asset!("/assets/nav.svg");
+const ICON_ROUTE: Asset = asset!("/assets/route.svg");
+
+// Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
+const ICON_PLUS: Asset = asset!("/assets/plus.svg");
+const ICON_MINUS: Asset = asset!("/assets/minus.svg");
+const ICON_LOCATION: Asset = asset!("/assets/location.svg");
+const ICON_ERASER: Asset = asset!("/assets/eraser.svg");
+const ICON_DIRECTION: Asset = asset!("/assets/direction.svg");
+const ICON_COMPASS: Asset = asset!("/assets/compass.svg");
+const ICON_BICYCLE: Asset = asset!("/assets/bicycle.svg");
+const ICON_PIN: Asset = asset!("/assets/pin.svg");
 
 #[derive(Debug, Clone, Copy)]
 struct LatLng {
@@ -81,6 +97,9 @@ fn App() -> Element {
 
     // Initialize map and load bike lanes
     use_effect(move || {
+        // Set up asset paths for JavaScript to use
+        web_setup_asset_paths();
+
         spawn(async move {
             web_init_map(bike_lanes, loading, error_msg, user_location).await;
         });
@@ -108,6 +127,9 @@ fn App() -> Element {
     });
 
     rsx! {
+        // Load CSS stylesheet using asset macro
+        document::Stylesheet { href: STYLES_CSS }
+
         div {
             id: "app-container",
             style: "width: 100vw; height: 100vh; position: relative;",
@@ -143,7 +165,7 @@ fn App() -> Element {
                             show_search.set(!show_search());
                         },
                         img {
-                            src: "/nav.svg",
+                            src: ICON_NAV,
                             alt: "Navigate",
                             class: "dock-icon",
                         }
@@ -159,7 +181,7 @@ fn App() -> Element {
                             show_list.set(!show_list());
                         },
                         img {
-                            src: "/route.svg",
+                            src: ICON_ROUTE,
                             alt: "Routes",
                             class: "dock-icon",
                         }
@@ -308,6 +330,61 @@ fn focus_on_lane(lane_index: usize) {
     });
 }
 
+// Set up asset paths as global variables for JavaScript to use
+fn web_setup_asset_paths() {
+    use wasm_bindgen::JsValue;
+
+    let window = web_sys::window().expect("no global window exists");
+
+    // Create an assetPaths object on the window
+    let asset_paths = js_sys::Object::new();
+
+    // Set all icon paths
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"plus".into(),
+        &JsValue::from_str(&ICON_PLUS.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"minus".into(),
+        &JsValue::from_str(&ICON_MINUS.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"location".into(),
+        &JsValue::from_str(&ICON_LOCATION.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"eraser".into(),
+        &JsValue::from_str(&ICON_ERASER.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"direction".into(),
+        &JsValue::from_str(&ICON_DIRECTION.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"compass".into(),
+        &JsValue::from_str(&ICON_COMPASS.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"bicycle".into(),
+        &JsValue::from_str(&ICON_BICYCLE.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"pin".into(),
+        &JsValue::from_str(&ICON_PIN.to_string()),
+    );
+
+    // Attach to window
+    let _ = js_sys::Reflect::set(&window, &"assetPaths".into(), &asset_paths);
+}
+
 // Web platform implementation using MapLibre GL JS via JavaScript
 async fn web_init_map(
     mut bike_lanes: Signal<Vec<BikeLane>>,
@@ -351,7 +428,7 @@ async fn web_init_map(
     let _ = js_sys::Reflect::get(&window, &"drawBikeLanes".into()).and_then(|draw_fn| {
         let args = js_sys::Array::new();
         args.push(&"map-container".into());
-        args.push(&"/carriles-bici.geojson".into());
+        args.push(&BIKE_LANES_URL.to_string().into());
         js_sys::Reflect::apply(&draw_fn.into(), &window, &args)
     });
 
@@ -364,7 +441,7 @@ async fn web_init_map(
 async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
     use gloo_net::http::Request;
 
-    let response = Request::get(BIKE_LANES_URL)
+    let response = Request::get(&BIKE_LANES_URL.to_string())
         .send()
         .await
         .map_err(|e| format!("Failed to fetch: {}", e))?;
