@@ -142,7 +142,7 @@ fn App() -> Element {
 
         div {
             id: "app-container",
-            style: "width: 100vw; height: 100vh; position: relative;",
+            style: "width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; right: 0; bottom: 0;",
 
             // Loading indicator
             if loading() {
@@ -156,7 +156,7 @@ fn App() -> Element {
                 // Map container (MapLibre will be initialized here via JavaScript)
                 div {
                     id: "map-container",
-                    style: "width: 100%; height: 100%; position: absolute; top: 0; left: 0;",
+                    style: "width: 100%; height: 100%; position: fixed; top: 0; left: 0; right: 0; bottom: 0;",
                 }
 
                 // iPhone-style dock
