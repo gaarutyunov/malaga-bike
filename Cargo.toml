@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 dioxus = { version = "0.7", features = ["web"] }
+manganis = { version = "0.2", features = ["webp", "avif"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 getrandom = { version = "0.2", features = ["js"] }
