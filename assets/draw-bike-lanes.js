@@ -1584,7 +1584,7 @@
     // Build graph where nodes are lanes and edges are connections between lanes
     function buildLaneGraph(data) {
         const lanesByVertex = {}; // vertex key -> array of lane indices using this vertex
-        const laneConnections = {}; // lane index -> array of { toLane, sharedVertex }
+        const laneConnections = {}; // lane index -> array of { toLane, sharedVertex, intersectionPoint }
 
         // First pass: group lanes by their endpoints and add lane index to properties
         data.features.forEach(function(feature, laneIndex) {
@@ -1604,7 +1604,7 @@
             });
         });
 
-        // Second pass: build lane-to-lane connections
+        // Second pass: build lane-to-lane connections based on shared endpoints
         data.features.forEach(function(feature, laneIndex) {
             laneConnections[laneIndex] = [];
             const endpoints = getLaneEndpoints(feature);
@@ -1622,7 +1622,8 @@
                         if (!exists) {
                             laneConnections[laneIndex].push({
                                 toLane: otherLaneIndex,
-                                sharedVertex: key
+                                sharedVertex: key,
+                                type: 'endpoint'
                             });
                         }
                     }
@@ -1630,14 +1631,80 @@
             });
         });
 
+        // Third pass: use turf.lineIntersect to find geometric intersections
+        let geometricIntersections = 0;
+
+        // Check if turf is available
+        if (typeof turf !== 'undefined' && turf.lineIntersect) {
+            console.log('Using turf.lineIntersect to find lane intersections...');
+
+            // Compare each lane with every other lane
+            for (let i = 0; i < data.features.length; i++) {
+                const feature1 = data.features[i];
+
+                for (let j = i + 1; j < data.features.length; j++) {
+                    const feature2 = data.features[j];
+
+                    try {
+                        // Use turf.lineIntersect to find intersection points
+                        const intersections = turf.lineIntersect(feature1, feature2);
+
+                        if (intersections && intersections.features && intersections.features.length > 0) {
+                            // Found geometric intersection(s) between these lanes
+                            intersections.features.forEach(function(intersectionPoint) {
+                                const coords = intersectionPoint.geometry.coordinates;
+                                const key = vertexKey(coords[0], coords[1]);
+
+                                // Add connection from lane i to lane j
+                                const exists1 = laneConnections[i].find(c => c.toLane === j);
+                                if (!exists1) {
+                                    laneConnections[i].push({
+                                        toLane: j,
+                                        intersectionPoint: coords,
+                                        type: 'geometric'
+                                    });
+                                    geometricIntersections++;
+                                }
+
+                                // Add connection from lane j to lane i (bidirectional)
+                                const exists2 = laneConnections[j].find(c => c.toLane === i);
+                                if (!exists2) {
+                                    laneConnections[j].push({
+                                        toLane: i,
+                                        intersectionPoint: coords,
+                                        type: 'geometric'
+                                    });
+                                    geometricIntersections++;
+                                }
+                            });
+                        }
+                    } catch (error) {
+                        // Silently skip if there's an error with this pair
+                        // (e.g., invalid geometry)
+                    }
+                }
+            }
+        } else {
+            console.warn('turf.lineIntersect not available - using endpoint connections only');
+        }
+
         // Log connection statistics
         let totalConnections = 0;
+        let endpointConnections = 0;
         let connectedLanes = 0;
         let isolatedLanes = 0;
 
         for (const laneIndex in laneConnections) {
             const numConnections = laneConnections[laneIndex].length;
             totalConnections += numConnections;
+
+            // Count connection types
+            laneConnections[laneIndex].forEach(function(conn) {
+                if (conn.type === 'endpoint') {
+                    endpointConnections++;
+                }
+            });
+
             if (numConnections > 0) {
                 connectedLanes++;
             } else {
@@ -1650,6 +1717,8 @@
         console.log(`Connected lanes: ${connectedLanes}`);
         console.log(`Isolated lanes: ${isolatedLanes}`);
         console.log(`Total connections: ${totalConnections}`);
+        console.log(`  - Endpoint connections: ${endpointConnections}`);
+        console.log(`  - Geometric intersections: ${geometricIntersections}`);
         console.log(`Average connections per lane: ${(totalConnections / data.features.length).toFixed(1)}`);
         console.log('===================================\n');
 
