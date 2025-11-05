@@ -341,8 +341,8 @@
                             'line-cap': 'round'
                         },
                         paint: {
-                            'line-color': '#2ecc71',
-                            'line-width': 6,
+                            'line-color': '#3b82f6',
+                            'line-width': 10,
                             'line-opacity': 0.8
                         }
                     });
@@ -399,7 +399,7 @@
                                     feature: feature,
                                     name: laneName
                                 };
-                                // Highlight the start lane in red
+                                // Highlight the start lane in blue
                                 highlightSelectedLanes(map, [feature]);
                                 console.log(`\n🟢 START LANE SELECTED: Lane ${laneIndex} - ${laneName}`);
                                 console.log('Click another lane to calculate route...\n');
@@ -408,7 +408,7 @@
                             else if (laneIndex !== window.selectedStartLane.index) {
                                 console.log(`🔴 END LANE SELECTED: Lane ${laneIndex} - ${laneName}\n`);
 
-                                // Highlight both start and end lanes in red
+                                // Highlight both start and end lanes in blue
                                 highlightSelectedLanes(map, [window.selectedStartLane.feature, feature]);
 
                                 // Calculate route
@@ -551,7 +551,7 @@
                                 icon.src = window.assetPaths.pin;
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
-                                icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
+                                icon.style.filter = 'brightness(0) saturate(100%) invert(40%) sepia(90%) saturate(2500%) hue-rotate(210deg) brightness(95%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
                                 el.appendChild(icon);
 
                                 // Create popup content with places list
@@ -598,11 +598,11 @@
                                         padding: 10px 16px;
                                         border: none;
                                         border-radius: 12px;
-                                        background: color-mix(in srgb, #dc2626 45%, transparent);
+                                        background: color-mix(in srgb, #3b82f6 45%, transparent);
                                         backdrop-filter: blur(30px) saturate(150%) brightness(105%);
                                         -webkit-backdrop-filter: blur(30px) saturate(150%) brightness(105%);
                                         box-shadow:
-                                            0 4px 16px rgba(220, 38, 38, 0.3),
+                                            0 4px 16px rgba(59, 130, 246, 0.3),
                                             0 2px 8px rgba(0, 0, 0, 0.15),
                                             inset 0 1px 0 rgba(255, 255, 255, 0.3);
                                         cursor: pointer;
@@ -651,14 +651,14 @@
                                     const routeBtn = document.getElementById('bike-route-btn');
                                     if (routeBtn) {
                                         routeBtn.addEventListener('mouseenter', function() {
-                                            this.style.background = 'color-mix(in srgb, #dc2626 60%, transparent)';
+                                            this.style.background = 'color-mix(in srgb, #3b82f6 60%, transparent)';
                                             this.style.transform = 'translateY(-1px)';
-                                            this.style.boxShadow = '0 6px 20px rgba(220, 38, 38, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                            this.style.boxShadow = '0 6px 20px rgba(59, 130, 246, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
                                         });
                                         routeBtn.addEventListener('mouseleave', function() {
-                                            this.style.background = 'color-mix(in srgb, #dc2626 45%, transparent)';
+                                            this.style.background = 'color-mix(in srgb, #3b82f6 45%, transparent)';
                                             this.style.transform = 'translateY(0)';
-                                            this.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                            this.style.boxShadow = '0 4px 16px rgba(59, 130, 246, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
                                         });
                                         routeBtn.addEventListener('click', function() {
                                             calculateBikeLaneRoute(map, lngLat);
@@ -689,7 +689,7 @@
                                 icon.src = window.assetPaths.pin;
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
-                                icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
+                                icon.style.filter = 'brightness(0) saturate(100%) invert(40%) sepia(90%) saturate(2500%) hue-rotate(210deg) brightness(95%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
                                 el.appendChild(icon);
 
                                 // Create popup content with bicycle button
@@ -703,11 +703,11 @@
                                         padding: 10px 16px;
                                         border: none;
                                         border-radius: 12px;
-                                        background: color-mix(in srgb, #dc2626 45%, transparent);
+                                        background: color-mix(in srgb, #3b82f6 45%, transparent);
                                         backdrop-filter: blur(30px) saturate(150%) brightness(105%);
                                         -webkit-backdrop-filter: blur(30px) saturate(150%) brightness(105%);
                                         box-shadow:
-                                            0 4px 16px rgba(220, 38, 38, 0.3),
+                                            0 4px 16px rgba(59, 130, 246, 0.3),
                                             0 2px 8px rgba(0, 0, 0, 0.15),
                                             inset 0 1px 0 rgba(255, 255, 255, 0.3);
                                         cursor: pointer;
@@ -756,14 +756,14 @@
                                     const routeBtn = document.getElementById('bike-route-btn-fallback');
                                     if (routeBtn) {
                                         routeBtn.addEventListener('mouseenter', function() {
-                                            this.style.background = 'color-mix(in srgb, #dc2626 60%, transparent)';
+                                            this.style.background = 'color-mix(in srgb, #3b82f6 60%, transparent)';
                                             this.style.transform = 'translateY(-1px)';
-                                            this.style.boxShadow = '0 6px 20px rgba(220, 38, 38, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                            this.style.boxShadow = '0 6px 20px rgba(59, 130, 246, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
                                         });
                                         routeBtn.addEventListener('mouseleave', function() {
-                                            this.style.background = 'color-mix(in srgb, #dc2626 45%, transparent)';
+                                            this.style.background = 'color-mix(in srgb, #3b82f6 45%, transparent)';
                                             this.style.transform = 'translateY(0)';
-                                            this.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                            this.style.boxShadow = '0 4px 16px rgba(59, 130, 246, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
                                         });
                                         routeBtn.addEventListener('click', function() {
                                             calculateBikeLaneRoute(map, lngLat);
@@ -889,7 +889,7 @@
         }, 5000);
     }
 
-    // Helper function to highlight selected lanes in red (for routing)
+    // Helper function to highlight selected lanes in blue (for routing)
     function highlightSelectedLanes(map, features) {
         // Remove existing selection highlight layers if they exist
         if (map.getLayer('lane-selection-highlight-glow')) {
@@ -924,8 +924,8 @@
                 'line-cap': 'round'
             },
             paint: {
-                'line-color': '#dc2626', // Red color for selection
-                'line-width': 14,
+                'line-color': '#3b82f6', // Blue color for selection
+                'line-width': 16,
                 'line-opacity': 0.4,
                 'line-blur': 8
             }
@@ -941,8 +941,8 @@
                 'line-cap': 'round'
             },
             paint: {
-                'line-color': '#dc2626', // Red color for selection
-                'line-width': 8,
+                'line-color': '#3b82f6', // Blue color for selection
+                'line-width': 10,
                 'line-opacity': 0.9
             }
         });
@@ -1247,7 +1247,7 @@
             map.removeSource('bike-lane-highlight');
         }
 
-        // Remove lane selection highlight layers (red)
+        // Remove lane selection highlight layers (blue)
         if (map.getLayer('lane-selection-highlight-glow')) {
             map.removeLayer('lane-selection-highlight-glow');
         }
@@ -1953,7 +1953,7 @@
             map.removeSource('lane-route-highlight');
         }
 
-        // Remove red selection highlights (route will be red anyway)
+        // Remove blue selection highlights (route will be blue anyway)
         if (map.getLayer('lane-selection-highlight-glow')) {
             map.removeLayer('lane-selection-highlight-glow');
         }
@@ -1976,7 +1976,7 @@
             }
         });
 
-        // Add glow layer for the route (wider, semi-transparent) - red for lane-to-lane routing
+        // Add glow layer for the route (wider, semi-transparent) - blue for lane-to-lane routing
         map.addLayer({
             id: 'lane-route-highlight-glow',
             type: 'line',
@@ -1986,14 +1986,14 @@
                 'line-cap': 'round'
             },
             paint: {
-                'line-color': '#dc2626', // Red for route glow
-                'line-width': 16,
+                'line-color': '#3b82f6', // Blue for route glow
+                'line-width': 18,
                 'line-opacity': 0.4,
                 'line-blur': 10
             }
         });
 
-        // Add main layer to highlight the route - red for lane-to-lane routing
+        // Add main layer to highlight the route - blue for lane-to-lane routing
         map.addLayer({
             id: 'lane-route-highlight',
             type: 'line',
@@ -2003,8 +2003,8 @@
                 'line-cap': 'round'
             },
             paint: {
-                'line-color': '#dc2626', // Red for route
-                'line-width': 8,
+                'line-color': '#3b82f6', // Blue for route
+                'line-width': 10,
                 'line-opacity': 0.95
             }
         });
