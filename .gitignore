@@ -17,3 +17,6 @@ Thumbs.db
 
 # Dioxus
 dist/
+
+# Node.js
+node_modules/

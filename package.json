@@ -1,0 +1,17 @@
+{
+  "name": "malaga-bike-bundle",
+  "version": "1.0.0",
+  "description": "Bundle script for Malaga Bike",
+  "private": true,
+  "scripts": {
+    "bundle:turf": "webpack --config webpack.turf.config.js"
+  },
+  "devDependencies": {
+    "webpack": "^5.90.0",
+    "webpack-cli": "^5.1.4"
+  },
+  "dependencies": {
+    "@turf/line-intersect": "^7.1.0",
+    "@turf/helpers": "^7.1.0"
+  }
+}

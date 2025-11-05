@@ -8,6 +8,7 @@ const STYLES_CSS: Asset = asset!("/assets/styles.css");
 // JavaScript assets
 const SEARCH_JS: Asset = asset!("/assets/search.js");
 const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
+const TURF_LINE_INTERSECT_JS: Asset = asset!("/assets/turf-line-intersect.js");
 
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
@@ -137,6 +138,7 @@ fn App() -> Element {
         document::Stylesheet { href: STYLES_CSS }
 
         // Load JavaScript files using asset macro
+        document::Script { src: TURF_LINE_INTERSECT_JS }
         document::Script { src: DRAW_BIKE_LANES_JS }
         document::Script { src: SEARCH_JS }
 
