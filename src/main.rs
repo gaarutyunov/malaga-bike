@@ -2,22 +2,22 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 // Static assets using Dioxus asset macro
-const BIKE_LANES_URL: Asset = asset!("/public/carriles-bici.geojson");
-const STYLES_CSS: Asset = asset!("/public/styles.css");
+const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
+const STYLES_CSS: Asset = asset!("/assets/styles.css");
 
 // Icon assets used in Rust components
-const ICON_NAV: Asset = asset!("/public/nav.svg");
-const ICON_ROUTE: Asset = asset!("/public/route.svg");
+const ICON_NAV: Asset = asset!("/assets/nav.svg");
+const ICON_ROUTE: Asset = asset!("/assets/route.svg");
 
 // Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
-const ICON_PLUS: Asset = asset!("/public/plus.svg");
-const ICON_MINUS: Asset = asset!("/public/minus.svg");
-const ICON_LOCATION: Asset = asset!("/public/location.svg");
-const ICON_ERASER: Asset = asset!("/public/eraser.svg");
-const ICON_DIRECTION: Asset = asset!("/public/direction.svg");
-const ICON_COMPASS: Asset = asset!("/public/compass.svg");
-const ICON_BICYCLE: Asset = asset!("/public/bicycle.svg");
-const ICON_PIN: Asset = asset!("/public/pin.svg");
+const ICON_PLUS: Asset = asset!("/assets/plus.svg");
+const ICON_MINUS: Asset = asset!("/assets/minus.svg");
+const ICON_LOCATION: Asset = asset!("/assets/location.svg");
+const ICON_ERASER: Asset = asset!("/assets/eraser.svg");
+const ICON_DIRECTION: Asset = asset!("/assets/direction.svg");
+const ICON_COMPASS: Asset = asset!("/assets/compass.svg");
+const ICON_BICYCLE: Asset = asset!("/assets/bicycle.svg");
+const ICON_PIN: Asset = asset!("/assets/pin.svg");
 
 #[derive(Debug, Clone, Copy)]
 struct LatLng {
@@ -340,14 +340,46 @@ fn web_setup_asset_paths() {
     let asset_paths = js_sys::Object::new();
 
     // Set all icon paths
-    let _ = js_sys::Reflect::set(&asset_paths, &"plus".into(), &JsValue::from_str(&ICON_PLUS.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"minus".into(), &JsValue::from_str(&ICON_MINUS.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"location".into(), &JsValue::from_str(&ICON_LOCATION.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"eraser".into(), &JsValue::from_str(&ICON_ERASER.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"direction".into(), &JsValue::from_str(&ICON_DIRECTION.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"compass".into(), &JsValue::from_str(&ICON_COMPASS.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"bicycle".into(), &JsValue::from_str(&ICON_BICYCLE.to_string()));
-    let _ = js_sys::Reflect::set(&asset_paths, &"pin".into(), &JsValue::from_str(&ICON_PIN.to_string()));
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"plus".into(),
+        &JsValue::from_str(&ICON_PLUS.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"minus".into(),
+        &JsValue::from_str(&ICON_MINUS.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"location".into(),
+        &JsValue::from_str(&ICON_LOCATION.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"eraser".into(),
+        &JsValue::from_str(&ICON_ERASER.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"direction".into(),
+        &JsValue::from_str(&ICON_DIRECTION.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"compass".into(),
+        &JsValue::from_str(&ICON_COMPASS.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"bicycle".into(),
+        &JsValue::from_str(&ICON_BICYCLE.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"pin".into(),
+        &JsValue::from_str(&ICON_PIN.to_string()),
+    );
 
     // Attach to window
     let _ = js_sys::Reflect::set(&window, &"assetPaths".into(), &asset_paths);
