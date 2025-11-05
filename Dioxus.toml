@@ -4,6 +4,7 @@ default_platform = "web"
 
 [web.app]
 title = "Malaga Bike Lanes"
+base_path = "malaga-bike"
 
 [web.watcher]
 # Watch the public directory for changes
