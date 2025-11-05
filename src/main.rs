@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
-const MALAGA_CENTER: (f64, f64) = (36.7213, -4.4214);
 const BIKE_LANES_URL: &str = "/carriles-bici.geojson";
 
 #[derive(Debug, Clone, Copy)]
@@ -34,9 +33,11 @@ impl LatLng {
 
 #[derive(Debug, Clone)]
 struct BikeLane {
+    #[allow(dead_code)]
     name: String,
     street_name: String,
     length_meters: f64,
+    #[allow(dead_code)]
     coordinates: Vec<LatLng>,
 }
 
@@ -68,13 +69,13 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    let mut bike_lanes = use_signal(|| Vec::<BikeLane>::new());
+    let bike_lanes = use_signal(Vec::<BikeLane>::new);
     let user_location = use_signal(|| None::<LatLng>);
     let loading = use_signal(|| true);
     let error_msg = use_signal(|| None::<String>);
     let mut show_list = use_signal(|| false);
     let mut show_search = use_signal(|| false);
-    let mut search_query = use_signal(|| String::new());
+    let mut search_query = use_signal(String::new);
     let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 or 2)
     let mut previous_button = use_signal(|| 0); // Track previous button for animations
 
@@ -307,26 +308,15 @@ fn focus_on_lane(lane_index: usize) {
     });
 }
 
-fn focus_on_user_location() {
-    use js_sys;
-
-    let window = web_sys::window().expect("no global window exists");
-    let _ = js_sys::Reflect::get(&window, &"focusOnUserLocation".into()).and_then(|focus_fn| {
-        js_sys::Reflect::apply(&focus_fn.into(), &window, &js_sys::Array::new())
-    });
-}
-
 // Web platform implementation using MapLibre GL JS via JavaScript
 async fn web_init_map(
     mut bike_lanes: Signal<Vec<BikeLane>>,
     mut loading: Signal<bool>,
     mut error_msg: Signal<Option<String>>,
-    mut user_location: Signal<Option<LatLng>>,
+    user_location: Signal<Option<LatLng>>,
 ) {
     use gloo_timers::future::TimeoutFuture;
     use js_sys;
-    use wasm_bindgen::prelude::*;
-    use web_sys::{Position, PositionError};
 
     // Fetch bike lanes data first
     match web_fetch_bike_lanes().await {
@@ -553,103 +543,4 @@ fn web_set_controls_collapsed(collapsed: bool) {
         args.push(&JsValue::from_bool(collapsed));
         js_sys::Reflect::apply(&collapse_fn.into(), &window, &args)
     });
-}
-
-// Desktop platform implementation
-// Note: For now, desktop will use the same webview approach with MapLibre GL JS
-// In the future, this can be replaced with native MapLibre bindings
-#[cfg(feature = "desktop")]
-async fn desktop_init_map(
-    mut bike_lanes: Signal<Vec<Vec<LatLng>>>,
-    mut loading: Signal<bool>,
-    mut error_msg: Signal<Option<String>>,
-) {
-    use tokio::time::{sleep, Duration};
-
-    // Wait for webview to be ready
-    sleep(Duration::from_millis(500)).await;
-
-    // For desktop, we use Dioxus desktop which provides a webview
-    // The webview will load the same HTML/JS as the web version
-    // So we can use the same JavaScript MapLibre GL JS integration
-
-    // Fetch bike lanes data
-    match desktop_fetch_bike_lanes().await {
-        Ok(lanes) => {
-            bike_lanes.set(lanes);
-            loading.set(false);
-        }
-        Err(e) => {
-            error_msg.set(Some(format!("Error loading bike lanes: {}", e)));
-            loading.set(false);
-        }
-    }
-}
-
-#[cfg(feature = "desktop")]
-async fn desktop_fetch_bike_lanes() -> Result<Vec<Vec<LatLng>>, String> {
-    // For desktop, we'll need to read the GeoJSON file from disk or fetch from URL
-    // For now, let's use reqwest to fetch it
-    let response = reqwest::get(format!("http://localhost:8080{}", BIKE_LANES_URL))
-        .await
-        .map_err(|e| format!("Failed to fetch: {}", e))?;
-
-    let geojson: GeoJsonFeatureCollection = response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse JSON: {}", e))?;
-
-    let mut lanes = Vec::new();
-
-    for feature in geojson.features {
-        if feature.geometry.type_ == "LineString" {
-            if let Some(coords) = feature.geometry.coordinates.as_array() {
-                let points: Vec<LatLng> = coords
-                    .iter()
-                    .filter_map(|coord| {
-                        coord.as_array().and_then(|arr| {
-                            if arr.len() >= 2 {
-                                let lng = arr[0].as_f64().unwrap_or(0.0);
-                                let lat = arr[1].as_f64().unwrap_or(0.0);
-                                Some(LatLng::new(lat, lng))
-                            } else {
-                                None
-                            }
-                        })
-                    })
-                    .collect();
-
-                if !points.is_empty() {
-                    lanes.push(points);
-                }
-            }
-        } else if feature.geometry.type_ == "MultiLineString" {
-            if let Some(multi_coords) = feature.geometry.coordinates.as_array() {
-                for line_coords in multi_coords {
-                    if let Some(coords) = line_coords.as_array() {
-                        let points: Vec<LatLng> = coords
-                            .iter()
-                            .filter_map(|coord| {
-                                coord.as_array().and_then(|arr| {
-                                    if arr.len() >= 2 {
-                                        let lng = arr[0].as_f64().unwrap_or(0.0);
-                                        let lat = arr[1].as_f64().unwrap_or(0.0);
-                                        Some(LatLng::new(lat, lng))
-                                    } else {
-                                        None
-                                    }
-                                })
-                            })
-                            .collect();
-
-                        if !points.is_empty() {
-                            lanes.push(points);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Ok(lanes)
 }
