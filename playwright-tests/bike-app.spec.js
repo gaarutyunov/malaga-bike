@@ -5,12 +5,32 @@ const BASE_URL = "http://localhost:8080";
 
 test.describe("Malaga Bike App - Basic UI", () => {
   test("page loads and displays header", async ({ page }) => {
-    await page.goto(BASE_URL);
+    console.log("[TEST] Starting navigation to", BASE_URL);
+    
+    // Enable request/response logging for debugging
+    page.on('request', request => console.log('[REQUEST]', request.method(), request.url()));
+    page.on('response', response => console.log('[RESPONSE]', response.status(), response.url()));
+    page.on('console', msg => console.log('[PAGE LOG]', msg.text()));
+    page.on('pageerror', error => console.log('[PAGE ERROR]', error.message));
+    page.on('requestfailed', request => console.log('[REQUEST FAILED]', request.url(), request.failure()?.errorText));
+    
+    console.log("[TEST] Calling page.goto()...");
+    try {
+      await page.goto(BASE_URL, { 
+        waitUntil: 'domcontentloaded',
+        timeout: 60000 
+      });
+      console.log("[TEST] Navigation completed");
+    } catch (error) {
+      console.log("[TEST] Navigation failed:", error.message);
+      throw error;
+    }
 
     // Check if the header is visible using ID
     const header = page.locator("#app-title");
     await expect(header).toContainText("Malaga Bike Lanes");
     await expect(header).toBeVisible();
+    console.log("[TEST] Test completed successfully");
   });
 
   test("displays loading state initially", async ({ page }) => {

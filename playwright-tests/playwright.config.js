@@ -21,12 +21,17 @@ module.exports = defineConfig({
   use: {
     /* Collect trace when retrying the failed test. */
     trace: "retain-on-failure",
-    // Increase the timeout for navigations to give dx time to build the project
-    navigationTimeout: 10 * 60 * 1000,
+    // Reduce navigation timeout to reasonable value
+    navigationTimeout: 60 * 1000, // 1 minute
+    // Action timeout
+    actionTimeout: 30 * 1000, // 30 seconds
     // Grant geolocation permissions globally
     permissions: ['geolocation'],
     // Set default geolocation to Malaga center
     geolocation: { latitude: 36.7213, longitude: -4.4214 },
+    // Enable verbose logging
+    video: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
 
   timeout: 2 * 60 * 1000,
@@ -43,10 +48,12 @@ module.exports = defineConfig({
   webServer: {
     cwd: path.join(process.cwd(), ".."),
     command: 'dx serve --port 8080',
-    port: 8080,
+    url: 'http://127.0.0.1:8080',
     timeout: 5 * 60 * 1000,
     reuseExistingServer: !process.env.CI,
     stdout: "ignore",
     stderr: "pipe",
+    // Use strict URL checking - wait for HTTP 200 response
+    ignoreHTTPSErrors: false,
   },
 });
