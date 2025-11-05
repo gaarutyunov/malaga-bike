@@ -12,27 +12,25 @@ title = "Malaga Bike Lanes"
 reload_html = true
 
 [web.resource]
+# CSS is now loaded via asset! macro in main.rs
 style = [
-    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-    "/styles.css"
+    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
 ]
+# JavaScript files (draw-bike-lanes.js, search.js) are now loaded via asset! macro in main.rs
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js",
-    "/draw-bike-lanes.js",
-    "/search.js"
+    "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"
 ]
 
 [web.resource.dev]
+# CSS is now loaded via asset! macro in main.rs
 style = [
-    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-    "/styles.css"
+    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
 ]
+# JavaScript files (draw-bike-lanes.js, search.js) are now loaded via asset! macro in main.rs
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js",
-    "/draw-bike-lanes.js",
-    "/search.js"
+    "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"
 ]
 
 [bundle]

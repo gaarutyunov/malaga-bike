@@ -171,7 +171,7 @@
             routeButton.style.zIndex = '10';
 
             const bikeIcon = document.createElement('img');
-            bikeIcon.src = '/bicycle.svg';
+            bikeIcon.src = window.assetPaths.bicycle;
             bikeIcon.style.width = '20px';
             bikeIcon.style.height = '20px';
             bikeIcon.style.opacity = '0.7';
@@ -212,7 +212,7 @@
 
             // Add pin icon
             const icon = document.createElement('img');
-            icon.src = '/pin.svg';
+            icon.src = window.assetPaths.pin;
             icon.style.width = '32px';
             icon.style.height = '32px';
             // Darker red color #dc2626 matching the blue palette intensity (#3b82f6)
@@ -227,7 +227,8 @@
                     '<div><strong>' + name + '</strong><br/>' +
                     '<span style="opacity: 0.85;">' + address + '</span></div>'
                 ))
-                .addTo(map);
+                .addTo(map)
+                .togglePopup(); // Open the popup automatically when place is selected
         }
 
         // Close the search modal

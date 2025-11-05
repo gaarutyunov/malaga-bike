@@ -94,7 +94,7 @@ html, body {
 /* iPhone Dock - Dark Liquid Glass */
 #dock-container {
     position: fixed !important;
-    bottom: 20px !important;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
     z-index: 1001 !important;
@@ -251,8 +251,8 @@ button.dock-button[data-active="true"]:hover .dock-icon {
 /* Bike Lanes Modal - Smokey Glass Effect */
 .bike-lanes-modal {
     position: fixed !important;
-    top: 20px !important;
-    bottom: 120px !important;
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+    bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
     width: 90% !important;
@@ -471,8 +471,8 @@ button.dock-button[data-active="true"]:hover .dock-icon {
 
 /* MapLibre Control Position - 10px Offset */
 .maplibregl-ctrl-bottom-right {
-    margin-right: 10px !important;
-    margin-bottom: 10px !important;
+    margin-right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+    margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* Custom Map Controls Dock - Matching Bottom Dock */
