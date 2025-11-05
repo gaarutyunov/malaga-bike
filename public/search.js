@@ -29,7 +29,7 @@
             fetch(apiUrl)
                 .then(response => response.json())
                 .then(data => {
-                    console.log('Málaga API response:', data);
+                    console.log('Málaga API response: ' + JSON.stringify(data));
                     if (data.features && data.features.length > 0) {
                         displayMalagaResults(data.features);
                     } else {
@@ -90,10 +90,10 @@
 
     // Select a place from Málaga API results
     function selectMalagaPlace(feature) {
-        console.log('Select place feature:', feature);
+        console.log('Select place feature: ' + JSON.stringify(feature));
         const props = feature.properties;
         const coords = feature.geometry.coordinates;
-        console.log('Coordinates from API (UTM):', coords);
+        console.log('Coordinates from API (UTM): ' + JSON.stringify(coords));
 
         // Málaga API returns coordinates in EPSG:25830 (ETRS89 / UTM zone 30N)
         // Need to convert to EPSG:4326 (WGS84 lat/lng)
@@ -106,15 +106,15 @@
 
         // Convert from UTM to WGS84
         const [lng, lat] = proj4('EPSG:25830', 'EPSG:4326', [utmX, utmY]);
-        console.log('Converted to WGS84 - lng:', lng, 'lat:', lat);
+        console.log(`Converted to WGS84 - lng: ${lng}, lat: ${lat}`);
 
         // Validate coordinates
         if (!lng || !lat || isNaN(lng) || isNaN(lat)) {
-            console.error('Invalid coordinates after conversion:', lng, lat);
+            console.error(`Invalid coordinates after conversion: lng=${lng}, lat=${lat}`);
             return;
         }
         if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-            console.error('Coordinates out of range after conversion:', lng, lat);
+            console.error(`Coordinates out of range after conversion: lng=${lng}, lat=${lat}`);
             return;
         }
 
@@ -185,7 +185,7 @@
             // Route button click handler
             routeButton.onclick = function(e) {
                 e.stopPropagation();
-                console.log('Route button clicked for:', name, lngLat);
+                console.log('Route button clicked for: ' + name + ', lngLat: ' + JSON.stringify(lngLat));
 
                 // Call the bike lane route calculation function
                 if (window.calculateBikeLaneRoute) {
@@ -236,7 +236,7 @@
             modalOverlay.click();
         }
 
-        console.log('Selected place:', name, lat, lng);
+        console.log(`Selected place: ${name}, lat: ${lat}, lng: ${lng}`);
     }
 
 })();
