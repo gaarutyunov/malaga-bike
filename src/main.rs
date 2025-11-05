@@ -388,14 +388,16 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
 
     for feature in geojson.features {
         // Extract lane name from properties
-        let name = feature.properties
+        let name = feature
+            .properties
             .get("NOMBRE")
             .and_then(|v| v.as_str())
             .unwrap_or("Unnamed Lane")
             .to_string();
 
         // Extract street name (DESCRIPCION)
-        let street_name = feature.properties
+        let street_name = feature
+            .properties
             .get("DESCRIPCION")
             .and_then(|v| v.as_str())
             .unwrap_or("Unknown Street")
@@ -421,7 +423,8 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
 
                 if !points.is_empty() {
                     // Calculate length from coordinates
-                    let length_meters = points.windows(2)
+                    let length_meters = points
+                        .windows(2)
                         .map(|window| window[0].distance_to(&window[1]))
                         .sum();
 
@@ -456,7 +459,8 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
 
                         if !points.is_empty() {
                             // Calculate length from coordinates
-                            let length_meters = points.windows(2)
+                            let length_meters = points
+                                .windows(2)
                                 .map(|window| window[0].distance_to(&window[1]))
                                 .sum();
 
