@@ -124,11 +124,7 @@ fn App() -> Element {
         }
     });
 
-    // Collapse/expand controls when modal opens/closes
-    use_effect(move || {
-        let is_modal_open = show_list() || show_search();
-        web_set_controls_collapsed(is_modal_open);
-    });
+    // Controls no longer collapse when modals open
 
     rsx! {
         // Add viewport meta tag with viewport-fit for Safari safe areas
