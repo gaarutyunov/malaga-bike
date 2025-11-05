@@ -576,7 +576,7 @@
                                 routeButton.style.zIndex = '1';
 
                                 const bikeIcon = document.createElement('img');
-                                bikeIcon.src = '/bicycle.svg';
+                                bikeIcon.src = window.assetPaths.bicycle;
                                 bikeIcon.style.width = '20px';
                                 bikeIcon.style.height = '20px';
                                 bikeIcon.style.opacity = '0.7';
@@ -591,7 +591,7 @@
 
                                 // Add pin icon
                                 const icon = document.createElement('img');
-                                icon.src = '/pin.svg';
+                                icon.src = window.assetPaths.pin;
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
                                 icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
@@ -641,7 +641,7 @@
                                 routeButton.style.zIndex = '1';
 
                                 const bikeIcon = document.createElement('img');
-                                bikeIcon.src = '/bicycle.svg';
+                                bikeIcon.src = window.assetPaths.bicycle;
                                 bikeIcon.style.width = '20px';
                                 bikeIcon.style.height = '20px';
                                 bikeIcon.style.opacity = '0.7';
@@ -655,7 +655,7 @@
                                 el.appendChild(routeButton);
 
                                 const icon = document.createElement('img');
-                                icon.src = '/pin.svg';
+                                icon.src = window.assetPaths.pin;
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
                                 icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
