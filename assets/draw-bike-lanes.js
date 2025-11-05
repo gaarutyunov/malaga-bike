@@ -304,12 +304,12 @@
             // Fetch and display the bike lanes
             fetch(geojsonUrl)
                 .then(response => {
-                    console.log('Fetch response:', response);
+                    console.log('Fetch response: ' + response.status + ' ' + response.statusText);
                     return response.json();
                 })
                 .then(data => {
-                    console.log('GeoJSON data loaded:', data);
-                    console.log('Number of features:', data.features.length);
+                    console.log('GeoJSON data loaded with ' + data.features.length + ' features');
+                    console.log('Number of features: ' + data.features.length);
 
                     // Store the data globally for focusOnLane function
                     window.malagaBikeLanesData = data;
@@ -513,14 +513,14 @@
                         }
 
                         const lngLat = e.lngLat;
-                        console.log('Map clicked at:', lngLat);
+                        console.log(`Map clicked at: [${lngLat.lng}, ${lngLat.lat}]`);
 
                         // Convert WGS84 to UTM for API call
                         proj4.defs('EPSG:25830', '+proj=utm +zone=30 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
                         proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
                         const [utmX, utmY] = proj4('EPSG:4326', 'EPSG:25830', [lngLat.lng, lngLat.lat]);
 
-                        console.log('Converted to UTM:', utmX, utmY);
+                        console.log(`Converted to UTM: x=${utmX}, y=${utmY}`);
 
                         // Call Málaga API to get address
                         const apiUrl = `https://sig.malaga.eu/territorio/direcciones/geojson/?longitud=${Math.round(utmX)}&latitud=${Math.round(utmY)}`;
@@ -528,7 +528,7 @@
                         fetch(apiUrl)
                             .then(response => response.json())
                             .then(data => {
-                                console.log('Reverse geocode response:', data);
+                                console.log('Reverse geocode response: ' + JSON.stringify(data));
 
                                 // Remove existing destination marker if it exists
                                 if (window.malagaDestinationMarker) {
@@ -1022,7 +1022,7 @@
 
     // Function to update user location marker
     window.updateUserMarker = function(mapId, lat, lng) {
-        console.log('updateUserMarker called with:', lat, lng);
+        console.log(`updateUserMarker called with: lat=${lat}, lng=${lng}`);
 
         const map = window.malagaBikeMap;
         if (!map) {
@@ -1032,7 +1032,7 @@
 
         // Store user location globally for routing
         window.malagaBikeUserLocation = { lat: lat, lng: lng };
-        console.log('User location stored:', window.malagaBikeUserLocation);
+        console.log('User location stored: ' + JSON.stringify(window.malagaBikeUserLocation));
 
         if (window.malagaBikeUserMarker) {
             // Update existing marker position
@@ -1260,7 +1260,7 @@
 
     // Function to calculate and display a bike lane route
     window.calculateBikeLaneRoute = function(map, destination) {
-        console.log('Calculating route to:', destination);
+        console.log('Calculating route to: ' + JSON.stringify(destination));
 
         // Clear any existing lane-to-lane route first
         window.selectedStartLane = null;
@@ -1284,7 +1284,7 @@
         const start = { lng: userLocation.lng, lat: userLocation.lat };
         const end = { lng: destination.lng, lat: destination.lat };
 
-        console.log('Route from', start, 'to', end);
+        console.log('Route from ' + JSON.stringify(start) + ' to ' + JSON.stringify(end));
 
         // Get bike lanes data
         const data = window.malagaBikeLanesData;
