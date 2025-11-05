@@ -643,6 +643,9 @@
                                 // Open the popup immediately
                                 popup.addTo(map);
 
+                                // Automatically construct route to the dropped pin
+                                calculateBikeLaneRoute(map, lngLat);
+
                                 // Add event listener to the route button after popup is added
                                 setTimeout(() => {
                                     const routeBtn = document.getElementById('bike-route-btn');
@@ -744,6 +747,9 @@
 
                                 // Open the popup immediately
                                 popup.addTo(map);
+
+                                // Automatically construct route to the dropped pin
+                                calculateBikeLaneRoute(map, lngLat);
 
                                 // Add event listener to the route button after popup is added
                                 setTimeout(() => {
