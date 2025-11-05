@@ -127,13 +127,8 @@ test.describe("Malaga Bike App - Bike Lanes", () => {
 });
 
 test.describe("Malaga Bike App - Geolocation", () => {
-  test("requests geolocation permission", async ({ page, context }) => {
-    // Grant geolocation permissions
-    await context.grantPermissions(["geolocation"]);
-
-    // Set a mock geolocation (Malaga center)
-    await context.setGeolocation({ latitude: 36.7213, longitude: -4.4214 });
-
+  test("requests geolocation permission", async ({ page }) => {
+    // Geolocation permissions and coordinates are already set globally in config
     await page.goto(BASE_URL);
 
     // Wait for geolocation to be processed
@@ -144,13 +139,8 @@ test.describe("Malaga Bike App - Geolocation", () => {
     await expect(locationText).toBeVisible({ timeout: 10000 });
   });
 
-  test("displays user marker on map when location is available", async ({ page, context }) => {
-    // Grant geolocation permissions
-    await context.grantPermissions(["geolocation"]);
-
-    // Set a mock geolocation
-    await context.setGeolocation({ latitude: 36.7213, longitude: -4.4214 });
-
+  test("displays user marker on map when location is available", async ({ page }) => {
+    // Geolocation permissions and coordinates are already set globally in config
     await page.goto(BASE_URL);
 
     // Wait for map and geolocation to load
@@ -161,13 +151,8 @@ test.describe("Malaga Bike App - Geolocation", () => {
     await expect(marker).toBeVisible({ timeout: 15000 });
   });
 
-  test("shows coordinates in header when location is available", async ({ page, context }) => {
-    // Grant geolocation permissions
-    await context.grantPermissions(["geolocation"]);
-
-    // Set a mock geolocation near Malaga
-    await context.setGeolocation({ latitude: 36.7213, longitude: -4.4214 });
-
+  test("shows coordinates in header when location is available", async ({ page }) => {
+    // Geolocation permissions and coordinates are already set globally in config
     await page.goto(BASE_URL);
 
     // Wait for geolocation
@@ -181,7 +166,7 @@ test.describe("Malaga Bike App - Geolocation", () => {
 });
 
 test.describe("Malaga Bike App - Error Handling", () => {
-  test("handles network errors gracefully", async ({ page, context }) => {
+  test("handles network errors gracefully", async ({ page }) => {
     // Block the API request to simulate network error
     await page.route("**/da_carrilesBici-4326.geojson", route =>
       route.abort()
@@ -201,9 +186,9 @@ test.describe("Malaga Bike App - Error Handling", () => {
     }
   });
 
-  test("continues to function when geolocation is denied", async ({ page, context }) => {
-    // Deny geolocation permissions
-    await context.grantPermissions([]);
+  test("continues to function when geolocation is denied", async ({ page }) => {
+    // Override permissions for this test to deny geolocation
+    await page.context().grantPermissions([]);
 
     await page.goto(BASE_URL);
 

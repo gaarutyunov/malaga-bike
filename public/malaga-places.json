@@ -1,0 +1,109 @@
+{
+  "places": [
+    {
+      "name": "Catedral de Málaga",
+      "address": "Calle Molina Lario, 9, 29015 Málaga",
+      "lat": 36.7202,
+      "lng": -4.4205,
+      "category": "landmark"
+    },
+    {
+      "name": "Alcazaba de Málaga",
+      "address": "Calle Alcazabilla, 2, 29012 Málaga",
+      "lat": 36.7215,
+      "lng": -4.4152,
+      "category": "landmark"
+    },
+    {
+      "name": "Museo Picasso Málaga",
+      "address": "Palacio de Buenavista, Calle San Agustín, 8, 29015 Málaga",
+      "lat": 36.7204,
+      "lng": -4.4182,
+      "category": "museum"
+    },
+    {
+      "name": "Playa de la Malagueta",
+      "address": "Paseo Marítimo Pablo Ruiz Picasso, 29016 Málaga",
+      "lat": 36.7166,
+      "lng": -4.4065,
+      "category": "beach"
+    },
+    {
+      "name": "Puerto de Málaga",
+      "address": "Puerto de Málaga, 29001 Málaga",
+      "lat": 36.7186,
+      "lng": -4.4153,
+      "category": "port"
+    },
+    {
+      "name": "Mercado Central de Atarazanas",
+      "address": "Calle Atarazanas, 10, 29005 Málaga",
+      "lat": 36.7195,
+      "lng": -4.4223,
+      "category": "market"
+    },
+    {
+      "name": "Parque de Málaga",
+      "address": "Paseo del Parque, 29015 Málaga",
+      "lat": 36.7196,
+      "lng": -4.4153,
+      "category": "park"
+    },
+    {
+      "name": "Teatro Romano de Málaga",
+      "address": "Calle Alcazabilla, s/n, 29012 Málaga",
+      "lat": 36.7209,
+      "lng": -4.4162,
+      "category": "landmark"
+    },
+    {
+      "name": "Castillo de Gibralfaro",
+      "address": "Camino Gibralfaro, 11, 29016 Málaga",
+      "lat": 36.7234,
+      "lng": -4.4099,
+      "category": "landmark"
+    },
+    {
+      "name": "Centro Pompidou Málaga",
+      "address": "Pasaje Doctor Carrillo Casaux, s/n, Muelle Uno, 29016 Málaga",
+      "lat": 36.7178,
+      "lng": -4.4180,
+      "category": "museum"
+    },
+    {
+      "name": "Jardín Botánico-Histórico La Concepción",
+      "address": "Camino del Jardín Botánico, 3, 29014 Málaga",
+      "lat": 36.7518,
+      "lng": -4.4391,
+      "category": "park"
+    },
+    {
+      "name": "CAC Málaga - Centro de Arte Contemporáneo",
+      "address": "Calle Alemania, s/n, 29001 Málaga",
+      "lat": 36.7191,
+      "lng": -4.4260,
+      "category": "museum"
+    },
+    {
+      "name": "Calle Larios",
+      "address": "Calle Marqués de Larios, 29015 Málaga",
+      "lat": 36.7212,
+      "lng": -4.4210,
+      "category": "street"
+    },
+    {
+      "name": "Plaza de la Constitución",
+      "address": "Plaza de la Constitución, 29008 Málaga",
+      "lat": 36.7217,
+      "lng": -4.4217,
+      "category": "plaza"
+    },
+    {
+      "name": "Museo Carmen Thyssen Málaga",
+      "address": "Calle Compañía, 10, 29008 Málaga",
+      "lat": 36.7210,
+      "lng": -4.4201,
+      "category": "museum"
+    }
+  ]
+}

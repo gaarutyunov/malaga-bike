@@ -23,6 +23,10 @@ module.exports = defineConfig({
     trace: "retain-on-failure",
     // Increase the timeout for navigations to give dx time to build the project
     navigationTimeout: 10 * 60 * 1000,
+    // Grant geolocation permissions globally
+    permissions: ['geolocation'],
+    // Set default geolocation to Malaga center
+    geolocation: { latitude: 36.7213, longitude: -4.4214 },
   },
 
   timeout: 10 * 60 * 1000,
