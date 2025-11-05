@@ -1,6 +1,17 @@
 (function() {
     'use strict';
 
+    // Helper function to get asset URL with proper base path
+    function getAssetUrl(path) {
+        // Get base path from <base> tag or document location
+        const base = document.querySelector('base');
+        const basePath = base ? base.getAttribute('href') : '/';
+        // Ensure base path ends with / and path starts with /
+        const normalizedBase = basePath.endsWith('/') ? basePath : basePath + '/';
+        const normalizedPath = path.startsWith('/') ? path.substring(1) : path;
+        return normalizedBase + normalizedPath;
+    }
+
     // Google Places API key - NOTE: Replace with your actual API key
     // For production, use environment variables or server-side proxy
     const GOOGLE_MAPS_API_KEY = 'YOUR_API_KEY_HERE';
@@ -196,7 +207,7 @@
             routeButton.style.zIndex = '10';
 
             const bikeIcon = document.createElement('img');
-            bikeIcon.src = '/bicycle.svg';
+            bikeIcon.src = getAssetUrl('/bicycle.svg');
             bikeIcon.style.width = '20px';
             bikeIcon.style.height = '20px';
             bikeIcon.style.opacity = '0.7';
@@ -237,7 +248,7 @@
 
             // Add pin icon
             const icon = document.createElement('img');
-            icon.src = '/pin.svg';
+            icon.src = getAssetUrl('/pin.svg');
             icon.style.width = '32px';
             icon.style.height = '32px';
             // Darker red color #dc2626 matching the blue palette intensity (#3b82f6)

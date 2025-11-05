@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
-const BIKE_LANES_URL: &str = "/carriles-bici.geojson";
+const BIKE_LANES_URL: &str = asset!("/carriles-bici.geojson");
 
 #[derive(Debug, Clone, Copy)]
 struct LatLng {
@@ -143,7 +143,7 @@ fn App() -> Element {
                             show_search.set(!show_search());
                         },
                         img {
-                            src: "/nav.svg",
+                            src: asset!("/nav.svg"),
                             alt: "Navigate",
                             class: "dock-icon",
                         }
@@ -159,7 +159,7 @@ fn App() -> Element {
                             show_list.set(!show_list());
                         },
                         img {
-                            src: "/route.svg",
+                            src: asset!("/route.svg"),
                             alt: "Routes",
                             class: "dock-icon",
                         }
@@ -351,7 +351,7 @@ async fn web_init_map(
     let _ = js_sys::Reflect::get(&window, &"drawBikeLanes".into()).and_then(|draw_fn| {
         let args = js_sys::Array::new();
         args.push(&"map-container".into());
-        args.push(&"/carriles-bici.geojson".into());
+        args.push(&asset!("/carriles-bici.geojson").into());
         js_sys::Reflect::apply(&draw_fn.into(), &window, &args)
     });
 

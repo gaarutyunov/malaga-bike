@@ -1,6 +1,17 @@
 (function() {
     'use strict';
 
+    // Helper function to get asset URL with proper base path
+    function getAssetUrl(path) {
+        // Get base path from <base> tag or document location
+        const base = document.querySelector('base');
+        const basePath = base ? base.getAttribute('href') : '/';
+        // Ensure base path ends with / and path starts with /
+        const normalizedBase = basePath.endsWith('/') ? basePath : basePath + '/';
+        const normalizedPath = path.startsWith('/') ? path.substring(1) : path;
+        return normalizedBase + normalizedPath;
+    }
+
     // Global user marker reference
     if (!window.malagaBikeUserMarker) {
         window.malagaBikeUserMarker = null;
@@ -75,7 +86,7 @@
             zoomInButton.setAttribute('aria-label', 'Zoom in');
 
             const plusIcon = document.createElement('img');
-            plusIcon.src = '/plus.svg';
+            plusIcon.src = getAssetUrl('/plus.svg');
             plusIcon.alt = 'Zoom in';
             plusIcon.style.width = '18px';
             plusIcon.style.height = '18px';
@@ -98,7 +109,7 @@
             zoomOutButton.setAttribute('aria-label', 'Zoom out');
 
             const minusIcon = document.createElement('img');
-            minusIcon.src = '/minus.svg';
+            minusIcon.src = getAssetUrl('/minus.svg');
             minusIcon.alt = 'Zoom out';
             minusIcon.style.width = '18px';
             minusIcon.style.height = '18px';
@@ -122,7 +133,7 @@
 
             // Create img element for the icon
             const locationIcon = document.createElement('img');
-            locationIcon.src = '/location.svg';
+            locationIcon.src = getAssetUrl('/location.svg');
             locationIcon.alt = 'Location';
             locationIcon.style.width = '18px';
             locationIcon.style.height = '18px';
@@ -146,7 +157,7 @@
             resetButton.style.setProperty('display', 'none', 'important'); // Initially hidden
 
             const resetIcon = document.createElement('img');
-            resetIcon.src = '/eraser.svg';
+            resetIcon.src = getAssetUrl('/eraser.svg');
             resetIcon.alt = 'Reset';
             resetIcon.style.width = '18px';
             resetIcon.style.height = '18px';
@@ -576,7 +587,7 @@
                                 routeButton.style.zIndex = '1';
 
                                 const bikeIcon = document.createElement('img');
-                                bikeIcon.src = '/bicycle.svg';
+                                bikeIcon.src = getAssetUrl('/bicycle.svg');
                                 bikeIcon.style.width = '20px';
                                 bikeIcon.style.height = '20px';
                                 bikeIcon.style.opacity = '0.7';
@@ -591,7 +602,7 @@
 
                                 // Add pin icon
                                 const icon = document.createElement('img');
-                                icon.src = '/pin.svg';
+                                icon.src = getAssetUrl('/pin.svg');
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
                                 icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
@@ -641,7 +652,7 @@
                                 routeButton.style.zIndex = '1';
 
                                 const bikeIcon = document.createElement('img');
-                                bikeIcon.src = '/bicycle.svg';
+                                bikeIcon.src = getAssetUrl('/bicycle.svg');
                                 bikeIcon.style.width = '20px';
                                 bikeIcon.style.height = '20px';
                                 bikeIcon.style.opacity = '0.7';
@@ -655,7 +666,7 @@
                                 el.appendChild(routeButton);
 
                                 const icon = document.createElement('img');
-                                icon.src = '/pin.svg';
+                                icon.src = getAssetUrl('/pin.svg');
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
                                 icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
@@ -961,7 +972,7 @@
 
             // Add direction icon
             const icon = document.createElement('img');
-            icon.src = '/direction.svg';
+            icon.src = getAssetUrl('/direction.svg');
             icon.style.width = '24px';
             icon.style.height = '24px';
             icon.style.opacity = '0.7';
@@ -1051,7 +1062,7 @@
             // Update state and button icon
             window.malagaBikeLocationFocused = true;
             if (icon) {
-                icon.src = '/compass.svg';
+                icon.src = getAssetUrl('/compass.svg');
                 icon.alt = 'Compass';
                 icon.parentElement.setAttribute('aria-label', 'Reset compass to north');
             }
@@ -1064,7 +1075,7 @@
             // Reset state and button icon
             window.malagaBikeLocationFocused = false;
             if (icon) {
-                icon.src = '/location.svg';
+                icon.src = getAssetUrl('/location.svg');
                 icon.alt = 'Location';
                 icon.parentElement.setAttribute('aria-label', 'Focus on my location');
             }

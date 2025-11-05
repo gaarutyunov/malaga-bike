@@ -14,25 +14,25 @@ reload_html = true
 [web.resource]
 style = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-    "/styles.css"
+    "{asset!(\"/styles.css\")}"
 ]
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
     "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js",
-    "/draw-bike-lanes.js",
-    "/search.js"
+    "{asset!(\"/draw-bike-lanes.js\")}",
+    "{asset!(\"/search.js\")}"
 ]
 
 [web.resource.dev]
 style = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-    "/styles.css"
+    "{asset!(\"/styles.css\")}"
 ]
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
     "https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js",
-    "/draw-bike-lanes.js",
-    "/search.js"
+    "{asset!(\"/draw-bike-lanes.js\")}",
+    "{asset!(\"/search.js\")}"
 ]
 
 [bundle]
