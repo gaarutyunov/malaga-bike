@@ -341,7 +341,7 @@
                             'line-cap': 'round'
                         },
                         paint: {
-                            'line-color': '#3b82f6',
+                            'line-color': '#10b981',
                             'line-width': 10,
                             'line-opacity': 0.8
                         }
