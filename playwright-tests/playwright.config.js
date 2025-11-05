@@ -29,7 +29,7 @@ module.exports = defineConfig({
     geolocation: { latitude: 36.7213, longitude: -4.4214 },
   },
 
-  timeout: 10 * 60 * 1000,
+  timeout: 2 * 60 * 1000,
 
   /* Configure projects for major browsers */
   projects: [
@@ -44,8 +44,9 @@ module.exports = defineConfig({
     cwd: path.join(process.cwd(), ".."),
     command: 'dx serve --port 8080',
     port: 8080,
-    timeout: 10 * 60 * 1000,
+    timeout: 5 * 60 * 1000,
     reuseExistingServer: !process.env.CI,
-    stdout: "pipe",
+    stdout: "ignore",
+    stderr: "pipe",
   },
 });

@@ -36,13 +36,10 @@ test.describe("Malaga Bike App - Basic UI", () => {
   test("footer displays bike lanes count", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for data to load
-    await page.waitForTimeout(5000);
-
-    // Check if the footer shows the number of bike lanes using ID
+    // Wait for the footer to be visible and contain bike lanes count
     const footer = page.locator("#stats-footer");
     await expect(footer).toBeVisible({ timeout: 30000 });
-    await expect(footer).toContainText("bike lanes loaded");
+    await expect(footer).toContainText("bike lanes loaded", { timeout: 30000 });
   });
 
   test("has correct page title", async ({ page }) => {
@@ -59,9 +56,6 @@ test.describe("Malaga Bike App - Map Display", () => {
   test("map container is rendered", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for the map to load
-    await page.waitForTimeout(5000);
-
     // Check if Leaflet map container exists
     const mapContainer = page.locator(".leaflet-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
@@ -70,9 +64,6 @@ test.describe("Malaga Bike App - Map Display", () => {
   test("map controls are visible", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for map to load
-    await page.waitForTimeout(5000);
-
     // Check for zoom controls
     const zoomControl = page.locator(".leaflet-control-zoom");
     await expect(zoomControl).toBeVisible({ timeout: 30000 });
@@ -80,9 +71,6 @@ test.describe("Malaga Bike App - Map Display", () => {
 
   test("map tiles load correctly", async ({ page }) => {
     await page.goto(BASE_URL);
-
-    // Wait for map to initialize
-    await page.waitForTimeout(5000);
 
     // Check if map tiles are loaded
     const mapTiles = page.locator(".leaflet-tile-pane");
@@ -94,11 +82,10 @@ test.describe("Malaga Bike App - Bike Lanes", () => {
   test("bike lanes are displayed on map", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for data to load
-    await page.waitForTimeout(8000);
-
-    // Check if SVG paths (bike lanes) are rendered
+    // Wait for SVG paths (bike lanes) to be rendered
     const svgPaths = page.locator(".leaflet-overlay-pane svg path");
+    await expect(svgPaths.first()).toBeVisible({ timeout: 30000 });
+
     const pathCount = await svgPaths.count();
 
     // Expect at least some bike lanes to be displayed
@@ -108,12 +95,10 @@ test.describe("Malaga Bike App - Bike Lanes", () => {
   test("footer shows correct bike lanes count", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for data to load
-    await page.waitForTimeout(8000);
-
     // Get the count from footer using ID
     const footer = page.locator("#stats-footer");
     await expect(footer).toBeVisible({ timeout: 30000 });
+    await expect(footer).toContainText("bike lanes loaded", { timeout: 30000 });
 
     const footerText = await footer.textContent();
     const match = footerText.match(/(\d+) bike lanes loaded/);
@@ -131,36 +116,28 @@ test.describe("Malaga Bike App - Geolocation", () => {
     // Geolocation permissions and coordinates are already set globally in config
     await page.goto(BASE_URL);
 
-    // Wait for geolocation to be processed
-    await page.waitForTimeout(5000);
-
     // Check if user location is displayed in header using ID
     const locationText = page.locator("#user-location");
-    await expect(locationText).toBeVisible({ timeout: 10000 });
+    await expect(locationText).toBeVisible({ timeout: 15000 });
   });
 
   test("displays user marker on map when location is available", async ({ page }) => {
     // Geolocation permissions and coordinates are already set globally in config
     await page.goto(BASE_URL);
 
-    // Wait for map and geolocation to load
-    await page.waitForTimeout(8000);
-
     // Check if marker icon is present (Leaflet default marker)
     const marker = page.locator(".leaflet-marker-icon");
-    await expect(marker).toBeVisible({ timeout: 15000 });
+    await expect(marker).toBeVisible({ timeout: 30000 });
   });
 
   test("shows coordinates in header when location is available", async ({ page }) => {
     // Geolocation permissions and coordinates are already set globally in config
     await page.goto(BASE_URL);
 
-    // Wait for geolocation
-    await page.waitForTimeout(5000);
-
     // Check if coordinates are displayed using ID
     const locationText = page.locator("#user-location");
-    await expect(locationText).toContainText("36.7", { timeout: 10000 });
+    await expect(locationText).toBeVisible({ timeout: 15000 });
+    await expect(locationText).toContainText("36.7", { timeout: 15000 });
     await expect(locationText).toContainText("-4.4");
   });
 });
@@ -174,12 +151,9 @@ test.describe("Malaga Bike App - Error Handling", () => {
 
     await page.goto(BASE_URL);
 
-    // Wait for error to appear
-    await page.waitForTimeout(5000);
-
-    // Check if error message is displayed using ID
+    // Check if error message is displayed using ID, or if app handles it gracefully
     const errorDiv = page.locator("#error-message");
-    const hasError = await errorDiv.isVisible().catch(() => false);
+    const hasError = await errorDiv.isVisible({ timeout: 10000 }).catch(() => false);
 
     if (hasError) {
       await expect(errorDiv).toBeVisible();
@@ -191,9 +165,6 @@ test.describe("Malaga Bike App - Error Handling", () => {
     await page.context().grantPermissions([]);
 
     await page.goto(BASE_URL);
-
-    // Wait for page to load
-    await page.waitForTimeout(5000);
 
     // App should still load and display the map
     const mapContainer = page.locator(".leaflet-container");
@@ -224,14 +195,12 @@ test.describe("Malaga Bike App - Styling", () => {
 
     // Test desktop viewport
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.waitForTimeout(1000);
 
     const mapDesktop = page.locator(".leaflet-container");
     await expect(mapDesktop).toBeVisible();
 
     // Test mobile viewport
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.waitForTimeout(1000);
 
     const mapMobile = page.locator(".leaflet-container");
     await expect(mapMobile).toBeVisible();
@@ -242,15 +211,11 @@ test.describe("Malaga Bike App - Interactions", () => {
   test("map zoom controls work", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for map to load
-    await page.waitForTimeout(5000);
-
     // Find and click zoom in button
     const zoomIn = page.locator(".leaflet-control-zoom-in");
     await expect(zoomIn).toBeVisible({ timeout: 30000 });
 
     await zoomIn.click();
-    await page.waitForTimeout(500);
 
     // Map should still be visible after zoom
     const map = page.locator(".leaflet-container");
@@ -259,9 +224,6 @@ test.describe("Malaga Bike App - Interactions", () => {
 
   test("map is interactive and can be panned", async ({ page }) => {
     await page.goto(BASE_URL);
-
-    // Wait for map to load
-    await page.waitForTimeout(5000);
 
     const map = page.locator(".leaflet-container");
     await expect(map).toBeVisible({ timeout: 30000 });
