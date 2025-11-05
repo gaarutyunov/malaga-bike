@@ -32,8 +32,25 @@ jobs:
         with:
           cache-on-failure: true
 
+      - name: Cache Cargo bin directory
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin
+          key: ${{ runner.os }}-cargo-bin-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-bin-
+
+      - name: Install cargo-binstall
+        run: |
+          if ! command -v cargo-binstall &> /dev/null; then
+            cargo install cargo-binstall
+          fi
+
       - name: Install Dioxus CLI
-        run: cargo install dioxus-cli
+        run: |
+          if ! command -v dx &> /dev/null; then
+            cargo binstall dioxus-cli --no-confirm
+          fi
 
       - name: Build application
         run: dx build --release
