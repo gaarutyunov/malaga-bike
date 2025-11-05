@@ -232,13 +232,49 @@ Both test suites work together to provide comprehensive test coverage:
 
 ## CI/CD Integration
 
-The test suite is designed to run in CI/CD pipelines:
+### GitHub Actions Workflow
+
+The project includes an automated GitHub Actions workflow that runs on every push and pull request.
+
+**Workflow file:** `.github/workflows/javascript-tests.yml`
+
+**Features:**
+- ✅ Runs tests on multiple Node.js versions (18.x, 20.x)
+- ✅ Generates and uploads coverage reports
+- ✅ Displays coverage summary in workflow results
+- ✅ Caches npm dependencies for faster builds
+- ✅ Provides clear pass/fail status with emojis
+
+**Triggers:**
+- Push to `main`, `master`, or `develop` branches
+- Pull requests targeting these branches
+- Manual workflow dispatch
+
+**Viewing Results:**
+1. Navigate to the **Actions** tab in GitHub
+2. Select **JavaScript Unit Tests** workflow
+3. View test results and coverage reports
+4. Download coverage artifacts (retained for 30 days)
+
+**Status Badge:**
+Add to your README to show test status:
+```markdown
+![JavaScript Tests](https://github.com/gaarutyunov/malaga-bike/actions/workflows/javascript-tests.yml/badge.svg)
+```
+
+### Local CI Simulation
+
+Test locally to match CI environment:
 
 ```bash
-# In CI environment
-npm ci          # Clean install
-npm test        # Run tests
-npm run test:coverage  # Generate coverage reports
+# Clean install (matches CI)
+npm ci
+
+# Run tests
+npm test
+
+# Generate coverage reports
+npm run test:coverage
 ```
 
 ### Exit Codes

@@ -25,8 +25,10 @@
     "coverageDirectory": "coverage",
     "coverageReporters": [
       "text",
+      "text-summary",
       "lcov",
-      "html"
+      "html",
+      "json-summary"
     ]
   }
 }
