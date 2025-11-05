@@ -638,7 +638,11 @@ mod tests {
         let distance = point1.distance_to(&point2);
 
         // Distance between identical points should be approximately 0
-        assert!(distance < 0.01, "Distance should be near zero, got {}", distance);
+        assert!(
+            distance < 0.01,
+            "Distance should be near zero, got {}",
+            distance
+        );
     }
 
     #[test]
@@ -650,8 +654,11 @@ mod tests {
         let distance = plaza.distance_to(&cathedral);
 
         // Expected distance is approximately 280-300 meters
-        assert!(distance > 250.0 && distance < 350.0,
-                "Distance should be around 280-300m, got {}", distance);
+        assert!(
+            distance > 250.0 && distance < 350.0,
+            "Distance should be around 280-300m, got {}",
+            distance
+        );
     }
 
     #[test]
@@ -662,8 +669,11 @@ mod tests {
         let distance = center.distance_to(&airport);
 
         // Expected distance is approximately 8-10 km
-        assert!(distance > 7000.0 && distance < 11000.0,
-                "Distance should be around 8-10 km, got {} meters", distance);
+        assert!(
+            distance > 7000.0 && distance < 11000.0,
+            "Distance should be around 8-10 km, got {} meters",
+            distance
+        );
     }
 
     #[test]
@@ -676,8 +686,12 @@ mod tests {
         let distance_ba = point_b.distance_to(&point_a);
 
         // Allow for small floating-point differences
-        assert!((distance_ab - distance_ba).abs() < 0.001,
-                "Distance should be symmetric: {} vs {}", distance_ab, distance_ba);
+        assert!(
+            (distance_ab - distance_ba).abs() < 0.001,
+            "Distance should be symmetric: {} vs {}",
+            distance_ab,
+            distance_ba
+        );
     }
 
     #[test]
@@ -688,8 +702,11 @@ mod tests {
         let distance = point1.distance_to(&point2);
 
         // At the equator, 1 degree longitude ≈ 111.32 km
-        assert!(distance > 110000.0 && distance < 112000.0,
-                "Distance at equator should be around 111 km, got {} meters", distance);
+        assert!(
+            distance > 110000.0 && distance < 112000.0,
+            "Distance at equator should be around 111 km, got {} meters",
+            distance
+        );
     }
 
     #[test]
@@ -700,16 +717,16 @@ mod tests {
         let distance = point1.distance_to(&point2);
 
         // Near the pole, longitude differences result in smaller distances
-        assert!(distance > 0.0 && distance < 150000.0,
-                "Distance near pole should be positive but less than at equator, got {} meters", distance);
+        assert!(
+            distance > 0.0 && distance < 150000.0,
+            "Distance near pole should be positive but less than at equator, got {} meters",
+            distance
+        );
     }
 
     #[test]
     fn test_bike_lane_creation() {
-        let coords = vec![
-            LatLng::new(36.7213, -4.4214),
-            LatLng::new(36.7201, -4.4183),
-        ];
+        let coords = vec![LatLng::new(36.7213, -4.4214), LatLng::new(36.7201, -4.4183)];
 
         let lane = BikeLane {
             name: "Test Lane".to_string(),
@@ -793,7 +810,10 @@ mod tests {
         }"#;
 
         let result: Result<GeoJsonGeometry, _> = serde_json::from_str(json);
-        assert!(result.is_ok(), "Should deserialize MultiLineString geometry");
+        assert!(
+            result.is_ok(),
+            "Should deserialize MultiLineString geometry"
+        );
 
         let geometry = result.unwrap();
         assert_eq!(geometry.type_, "MultiLineString");
@@ -867,7 +887,11 @@ mod tests {
         let distance = point1.distance_to(&point2);
 
         // Distance should be very large (intercontinental)
-        assert!(distance > 10000000.0, "Distance should be over 10,000 km, got {} meters", distance);
+        assert!(
+            distance > 10000000.0,
+            "Distance should be over 10,000 km, got {} meters",
+            distance
+        );
     }
 
     #[test]
@@ -878,7 +902,10 @@ mod tests {
         let distance = point1.distance_to(&point2);
 
         // Should be just a few meters
-        assert!(distance < 20.0 && distance > 0.1,
-                "Small distance should be a few meters, got {} meters", distance);
+        assert!(
+            distance < 20.0 && distance > 0.1,
+            "Small distance should be a few meters, got {} meters",
+            distance
+        );
     }
 }
