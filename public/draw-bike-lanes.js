@@ -75,7 +75,7 @@
             zoomInButton.setAttribute('aria-label', 'Zoom in');
 
             const plusIcon = document.createElement('img');
-            plusIcon.src = '/plus.svg';
+            plusIcon.src = window.assetPaths.plus;
             plusIcon.alt = 'Zoom in';
             plusIcon.style.width = '18px';
             plusIcon.style.height = '18px';
@@ -98,7 +98,7 @@
             zoomOutButton.setAttribute('aria-label', 'Zoom out');
 
             const minusIcon = document.createElement('img');
-            minusIcon.src = '/minus.svg';
+            minusIcon.src = window.assetPaths.minus;
             minusIcon.alt = 'Zoom out';
             minusIcon.style.width = '18px';
             minusIcon.style.height = '18px';
@@ -122,7 +122,7 @@
 
             // Create img element for the icon
             const locationIcon = document.createElement('img');
-            locationIcon.src = '/location.svg';
+            locationIcon.src = window.assetPaths.location;
             locationIcon.alt = 'Location';
             locationIcon.style.width = '18px';
             locationIcon.style.height = '18px';
@@ -146,7 +146,7 @@
             resetButton.style.setProperty('display', 'none', 'important'); // Initially hidden
 
             const resetIcon = document.createElement('img');
-            resetIcon.src = '/eraser.svg';
+            resetIcon.src = window.assetPaths.eraser;
             resetIcon.alt = 'Reset';
             resetIcon.style.width = '18px';
             resetIcon.style.height = '18px';
@@ -961,7 +961,7 @@
 
             // Add direction icon
             const icon = document.createElement('img');
-            icon.src = '/direction.svg';
+            icon.src = window.assetPaths.direction;
             icon.style.width = '24px';
             icon.style.height = '24px';
             icon.style.opacity = '0.7';
@@ -1051,7 +1051,7 @@
             // Update state and button icon
             window.malagaBikeLocationFocused = true;
             if (icon) {
-                icon.src = '/compass.svg';
+                icon.src = window.assetPaths.compass;
                 icon.alt = 'Compass';
                 icon.parentElement.setAttribute('aria-label', 'Reset compass to north');
             }
@@ -1064,7 +1064,7 @@
             // Reset state and button icon
             window.malagaBikeLocationFocused = false;
             if (icon) {
-                icon.src = '/location.svg';
+                icon.src = window.assetPaths.location;
                 icon.alt = 'Location';
                 icon.parentElement.setAttribute('aria-label', 'Focus on my location');
             }

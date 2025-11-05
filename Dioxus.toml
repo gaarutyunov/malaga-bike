@@ -12,9 +12,9 @@ title = "Malaga Bike Lanes"
 reload_html = true
 
 [web.resource]
+# CSS is now loaded via asset! macro in main.rs
 style = [
-    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-    "/styles.css"
+    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
 ]
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
@@ -24,9 +24,9 @@ script = [
 ]
 
 [web.resource.dev]
+# CSS is now loaded via asset! macro in main.rs
 style = [
-    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-    "/styles.css"
+    "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
 ]
 script = [
     "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
