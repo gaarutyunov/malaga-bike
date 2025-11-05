@@ -1,3 +1,7 @@
+// Malaga Bike Lanes App
+// Supports both web and mobile platforms (iOS via WKWebView)
+// The web APIs (geolocation, MapLibre, etc.) work in both contexts
+
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 

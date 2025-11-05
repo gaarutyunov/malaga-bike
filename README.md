@@ -1,6 +1,8 @@
 # Malaga Bike Lanes 🚴
 
-A Dioxus web application for exploring bike lanes in Málaga, Spain, with real-time location tracking.
+A cross-platform Dioxus application for exploring bike lanes in Málaga, Spain, with real-time location tracking.
+
+**Available on**: Web 🌐 | iOS 📱
 
 ## Features
 
@@ -15,13 +17,24 @@ Bike lane data is sourced from the [Ayuntamiento de Málaga Open Data Portal](ht
 
 ## Prerequisites
 
+### For Web Development
 - Rust (latest stable version)
 - Dioxus CLI: `cargo install dioxus-cli`
 - wasm32 target: `rustup target add wasm32-unknown-unknown`
 
+### For iOS Development
+- All web prerequisites above
+- macOS with Xcode installed
+- iOS targets: `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`
+- Apple Developer account (for device deployment)
+
+See [IOS_BUILD.md](IOS_BUILD.md) for detailed iOS build instructions.
+
 ## Building & Running
 
-### Development
+### Web Platform
+
+#### Development
 
 ```bash
 # Install Dioxus CLI if not already installed
@@ -37,13 +50,25 @@ dx serve
 cargo build --target wasm32-unknown-unknown
 ```
 
-### Production Build
+#### Production Build
 
 ```bash
 dx build --release
 ```
 
 The built application will be in the `dist/` directory.
+
+### iOS Platform
+
+```bash
+# Build and run on iOS Simulator
+dx serve --platform ios
+
+# Build for release
+dx build --platform ios --release
+```
+
+For detailed iOS build instructions, code signing, and App Store deployment, see [IOS_BUILD.md](IOS_BUILD.md).
 
 ## Usage
 
@@ -55,12 +80,19 @@ The built application will be in the `dist/` directory.
 
 ## Technology Stack
 
-- **[Dioxus](https://dioxuslabs.com/) 0.7**: Rust UI framework (stable)
-- **[dioxus-leaflet](https://github.com/lheintzmann1/dioxus-leaflet)**: Leaflet map integration for Dioxus
-- **[Leaflet](https://leafletjs.com/)**: Interactive map library
+- **[Dioxus](https://dioxuslabs.com/) 0.7**: Rust UI framework with web and mobile support
+- **[MapLibre GL JS](https://maplibre.org/)**: Interactive map rendering library
 - **OpenStreetMap**: Map tiles
 - **Web APIs**: Geolocation for position tracking
 - **[Playwright](https://playwright.dev/)**: End-to-end testing framework
+- **WKWebView** (iOS): Native webview for iOS app
+
+### Cross-Platform Architecture
+
+The app uses a unified codebase for both web and mobile:
+- **Web**: Compiled to WebAssembly, runs in browsers
+- **iOS**: Runs in WKWebView with native iOS wrapper
+- All map interactions, geolocation, and UI work identically on both platforms
 
 ## Testing
 

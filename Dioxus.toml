@@ -44,3 +44,10 @@ identifier = "com.malagabike.app"
 publisher = "Malaga Bike"
 icon = []
 resources = []
+
+# iOS platform configuration
+[ios]
+app_name = "Malaga Bike Lanes"
+bundle_identifier = "com.malagabike.app"
+development_team = ""  # Add your Apple Developer Team ID here
+
