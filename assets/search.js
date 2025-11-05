@@ -229,6 +229,11 @@
                 ))
                 .addTo(map)
                 .togglePopup(); // Open the popup automatically when place is selected
+
+            // Automatically construct route to the selected place
+            if (window.calculateBikeLaneRoute) {
+                window.calculateBikeLaneRoute(map, lngLat);
+            }
         }
 
         // Close the search modal
