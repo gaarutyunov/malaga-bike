@@ -124,11 +124,7 @@ fn App() -> Element {
         }
     });
 
-    // Collapse/expand controls when modal opens/closes
-    use_effect(move || {
-        let is_modal_open = show_list() || show_search();
-        web_set_controls_collapsed(is_modal_open);
-    });
+    // Controls no longer collapse when modals open
 
     rsx! {
         // Add viewport meta tag with viewport-fit for Safari safe areas
@@ -621,17 +617,5 @@ fn web_search_places(query: &str) {
         let args = js_sys::Array::new();
         args.push(&JsValue::from_str(query));
         js_sys::Reflect::apply(&search_fn.into(), &window, &args)
-    });
-}
-
-fn web_set_controls_collapsed(collapsed: bool) {
-    use js_sys;
-    use wasm_bindgen::JsValue;
-
-    let window = web_sys::window().expect("no global window exists");
-    let _ = js_sys::Reflect::get(&window, &"setControlsCollapsed".into()).and_then(|collapse_fn| {
-        let args = js_sys::Array::new();
-        args.push(&JsValue::from_bool(collapsed));
-        js_sys::Reflect::apply(&collapse_fn.into(), &window, &args)
     });
 }

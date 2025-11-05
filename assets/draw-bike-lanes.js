@@ -276,7 +276,7 @@
         });
 
             // Add custom liquid glass controls
-            map.addControl(new CustomZoomControl(), 'bottom-right');
+            map.addControl(new CustomZoomControl(), 'top-right');
 
             window.malagaBikeMap = map;
             console.log('MapLibre map initialized successfully');
