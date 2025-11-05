@@ -530,64 +530,21 @@
                             .then(data => {
                                 console.log('Reverse geocode response:', data);
 
-                                let addressText = 'Location';
-                                if (data.features && data.features.length > 0) {
-                                    const props = data.features[0].properties;
-                                    const nameParts = [];
-                                    if (props.abrtipvial) nameParts.push(props.abrtipvial);
-                                    if (props.nomvial) nameParts.push(props.nomvial);
-                                    const name = nameParts.join(' ') || 'Address';
-                                    const number = props.numero ? 'Nº ' + props.numero : '';
-                                    addressText = name + (number ? '<br/>' + number : '');
-                                }
-
                                 // Remove existing destination marker if it exists
                                 if (window.malagaDestinationMarker) {
                                     window.malagaDestinationMarker.remove();
                                 }
 
-                                // Create custom pin marker element with route button
+                                // Create custom pin marker element
                                 const el = document.createElement('div');
                                 el.className = 'custom-map-pin-marker';
                                 el.style.position = 'relative';
                                 el.style.width = '32px';
-                                el.style.height = '60px';
+                                el.style.height = '32px';
                                 el.style.display = 'flex';
-                                el.style.flexDirection = 'column';
                                 el.style.alignItems = 'center';
+                                el.style.justifyContent = 'center';
                                 el.style.cursor = 'pointer';
-
-                                // Add route button on top
-                                const routeButton = document.createElement('button');
-                                routeButton.className = 'route-to-pin-button';
-                                routeButton.style.width = '36px';
-                                routeButton.style.height = '36px';
-                                routeButton.style.borderRadius = '50%';
-                                routeButton.style.backgroundColor = 'color-mix(in srgb, #dc2626 45%, transparent)';
-                                routeButton.style.backdropFilter = 'blur(30px) saturate(150%) brightness(105%)';
-                                routeButton.style.WebkitBackdropFilter = 'blur(30px) saturate(150%) brightness(105%)';
-                                routeButton.style.border = '1px solid color-mix(in srgb, white 30%, transparent)';
-                                routeButton.style.display = 'flex';
-                                routeButton.style.alignItems = 'center';
-                                routeButton.style.justifyContent = 'center';
-                                routeButton.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15)';
-                                routeButton.style.cursor = 'pointer';
-                                routeButton.style.marginBottom = '-8px';
-                                routeButton.style.zIndex = '1';
-
-                                const bikeIcon = document.createElement('img');
-                                bikeIcon.src = window.assetPaths.bicycle;
-                                bikeIcon.style.width = '20px';
-                                bikeIcon.style.height = '20px';
-                                bikeIcon.style.opacity = '0.7';
-                                routeButton.appendChild(bikeIcon);
-
-                                routeButton.onclick = function(e) {
-                                    e.stopPropagation();
-                                    calculateBikeLaneRoute(map, lngLat);
-                                };
-
-                                el.appendChild(routeButton);
 
                                 // Add pin icon
                                 const icon = document.createElement('img');
@@ -597,11 +554,114 @@
                                 icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
                                 el.appendChild(icon);
 
-                                // Add the marker and store reference
+                                // Create popup content with places list
+                                let popupContent = '<div style="min-width: 200px; max-width: 300px;">';
+
+                                if (data.features && data.features.length > 0) {
+                                    popupContent += '<div style="margin-bottom: 12px;">';
+                                    popupContent += '<strong style="display: block; margin-bottom: 8px; font-size: 14px;">Places Found:</strong>';
+                                    popupContent += '<div style="max-height: 200px; overflow-y: auto;" class="scroll-area">';
+
+                                    data.features.forEach((feature, index) => {
+                                        const props = feature.properties;
+                                        const nameParts = [];
+                                        if (props.abrtipvial) nameParts.push(props.abrtipvial);
+                                        if (props.nomvial) nameParts.push(props.nomvial);
+                                        const name = nameParts.join(' ') || 'Address';
+                                        const number = props.numero ? 'Nº ' + props.numero : '';
+
+                                        popupContent += `
+                                            <div style="
+                                                padding: 8px 12px;
+                                                margin-bottom: 6px;
+                                                background: color-mix(in srgb, white 20%, transparent);
+                                                border-radius: 8px;
+                                                font-size: 13px;
+                                                line-height: 1.4;
+                                            ">
+                                                <div style="font-weight: 600; color: rgba(0, 0, 0, 0.9);">${name}</div>
+                                                ${number ? '<div style="opacity: 0.75; font-size: 12px; margin-top: 2px;">' + number + '</div>' : ''}
+                                            </div>
+                                        `;
+                                    });
+
+                                    popupContent += '</div>';
+                                    popupContent += '</div>';
+                                } else {
+                                    popupContent += '<div style="margin-bottom: 12px; opacity: 0.8;">Location</div>';
+                                }
+
+                                // Add bicycle route button
+                                popupContent += `
+                                    <button id="bike-route-btn" style="
+                                        width: 100%;
+                                        padding: 10px 16px;
+                                        border: none;
+                                        border-radius: 12px;
+                                        background: color-mix(in srgb, #dc2626 45%, transparent);
+                                        backdrop-filter: blur(30px) saturate(150%) brightness(105%);
+                                        -webkit-backdrop-filter: blur(30px) saturate(150%) brightness(105%);
+                                        box-shadow:
+                                            0 4px 16px rgba(220, 38, 38, 0.3),
+                                            0 2px 8px rgba(0, 0, 0, 0.15),
+                                            inset 0 1px 0 rgba(255, 255, 255, 0.3);
+                                        cursor: pointer;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        gap: 8px;
+                                        font-weight: 600;
+                                        font-size: 14px;
+                                        color: rgba(255, 255, 255, 0.95);
+                                        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                                    ">
+                                        <img src="${window.assetPaths.bicycle}" style="
+                                            width: 18px;
+                                            height: 18px;
+                                            filter: brightness(0) invert(1);
+                                            opacity: 0.95;
+                                        " />
+                                        <span>Find Route</span>
+                                    </button>
+                                `;
+
+                                popupContent += '</div>';
+
+                                // Create and add the marker with popup
+                                const popup = new maplibregl.Popup({
+                                    offset: 25,
+                                    closeButton: true,
+                                    closeOnClick: false
+                                })
+                                    .setHTML(popupContent);
+
                                 window.malagaDestinationMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
                                     .setLngLat(lngLat)
-                                    .setPopup(new maplibregl.Popup().setHTML('<div>' + addressText + '</div>'))
+                                    .setPopup(popup)
                                     .addTo(map);
+
+                                // Open the popup immediately
+                                popup.addTo(map);
+
+                                // Add event listener to the route button after popup is added
+                                setTimeout(() => {
+                                    const routeBtn = document.getElementById('bike-route-btn');
+                                    if (routeBtn) {
+                                        routeBtn.addEventListener('mouseenter', function() {
+                                            this.style.background = 'color-mix(in srgb, #dc2626 60%, transparent)';
+                                            this.style.transform = 'translateY(-1px)';
+                                            this.style.boxShadow = '0 6px 20px rgba(220, 38, 38, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                        });
+                                        routeBtn.addEventListener('mouseleave', function() {
+                                            this.style.background = 'color-mix(in srgb, #dc2626 45%, transparent)';
+                                            this.style.transform = 'translateY(0)';
+                                            this.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                        });
+                                        routeBtn.addEventListener('click', function() {
+                                            calculateBikeLaneRoute(map, lngLat);
+                                        });
+                                    }
+                                }, 50);
                             })
                             .catch(error => {
                                 console.error('Error fetching address:', error);
@@ -611,48 +671,16 @@
                                     window.malagaDestinationMarker.remove();
                                 }
 
-                                // Still place a pin even if address lookup fails
+                                // Create custom pin marker element
                                 const el = document.createElement('div');
                                 el.className = 'custom-map-pin-marker';
                                 el.style.position = 'relative';
                                 el.style.width = '32px';
-                                el.style.height = '60px';
+                                el.style.height = '32px';
                                 el.style.display = 'flex';
-                                el.style.flexDirection = 'column';
                                 el.style.alignItems = 'center';
+                                el.style.justifyContent = 'center';
                                 el.style.cursor = 'pointer';
-
-                                // Add route button on top
-                                const routeButton = document.createElement('button');
-                                routeButton.className = 'route-to-pin-button';
-                                routeButton.style.width = '36px';
-                                routeButton.style.height = '36px';
-                                routeButton.style.borderRadius = '50%';
-                                routeButton.style.backgroundColor = 'color-mix(in srgb, #dc2626 45%, transparent)';
-                                routeButton.style.backdropFilter = 'blur(30px) saturate(150%) brightness(105%)';
-                                routeButton.style.WebkitBackdropFilter = 'blur(30px) saturate(150%) brightness(105%)';
-                                routeButton.style.border = '1px solid color-mix(in srgb, white 30%, transparent)';
-                                routeButton.style.display = 'flex';
-                                routeButton.style.alignItems = 'center';
-                                routeButton.style.justifyContent = 'center';
-                                routeButton.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15)';
-                                routeButton.style.cursor = 'pointer';
-                                routeButton.style.marginBottom = '-8px';
-                                routeButton.style.zIndex = '1';
-
-                                const bikeIcon = document.createElement('img');
-                                bikeIcon.src = window.assetPaths.bicycle;
-                                bikeIcon.style.width = '20px';
-                                bikeIcon.style.height = '20px';
-                                bikeIcon.style.opacity = '0.7';
-                                routeButton.appendChild(bikeIcon);
-
-                                routeButton.onclick = function(e) {
-                                    e.stopPropagation();
-                                    calculateBikeLaneRoute(map, lngLat);
-                                };
-
-                                el.appendChild(routeButton);
 
                                 const icon = document.createElement('img');
                                 icon.src = window.assetPaths.pin;
@@ -661,10 +689,81 @@
                                 icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
                                 el.appendChild(icon);
 
+                                // Create popup content with bicycle button
+                                let popupContent = '<div style="min-width: 200px; max-width: 300px;">';
+                                popupContent += '<div style="margin-bottom: 12px; opacity: 0.8;">Selected Location</div>';
+
+                                // Add bicycle route button
+                                popupContent += `
+                                    <button id="bike-route-btn-fallback" style="
+                                        width: 100%;
+                                        padding: 10px 16px;
+                                        border: none;
+                                        border-radius: 12px;
+                                        background: color-mix(in srgb, #dc2626 45%, transparent);
+                                        backdrop-filter: blur(30px) saturate(150%) brightness(105%);
+                                        -webkit-backdrop-filter: blur(30px) saturate(150%) brightness(105%);
+                                        box-shadow:
+                                            0 4px 16px rgba(220, 38, 38, 0.3),
+                                            0 2px 8px rgba(0, 0, 0, 0.15),
+                                            inset 0 1px 0 rgba(255, 255, 255, 0.3);
+                                        cursor: pointer;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        gap: 8px;
+                                        font-weight: 600;
+                                        font-size: 14px;
+                                        color: rgba(255, 255, 255, 0.95);
+                                        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                                    ">
+                                        <img src="${window.assetPaths.bicycle}" style="
+                                            width: 18px;
+                                            height: 18px;
+                                            filter: brightness(0) invert(1);
+                                            opacity: 0.95;
+                                        " />
+                                        <span>Find Route</span>
+                                    </button>
+                                `;
+
+                                popupContent += '</div>';
+
+                                // Create and add the marker with popup
+                                const popup = new maplibregl.Popup({
+                                    offset: 25,
+                                    closeButton: true,
+                                    closeOnClick: false
+                                })
+                                    .setHTML(popupContent);
+
                                 window.malagaDestinationMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
                                     .setLngLat(lngLat)
-                                    .setPopup(new maplibregl.Popup().setHTML('<div>Location</div>'))
+                                    .setPopup(popup)
                                     .addTo(map);
+
+                                // Open the popup immediately
+                                popup.addTo(map);
+
+                                // Add event listener to the route button after popup is added
+                                setTimeout(() => {
+                                    const routeBtn = document.getElementById('bike-route-btn-fallback');
+                                    if (routeBtn) {
+                                        routeBtn.addEventListener('mouseenter', function() {
+                                            this.style.background = 'color-mix(in srgb, #dc2626 60%, transparent)';
+                                            this.style.transform = 'translateY(-1px)';
+                                            this.style.boxShadow = '0 6px 20px rgba(220, 38, 38, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                        });
+                                        routeBtn.addEventListener('mouseleave', function() {
+                                            this.style.background = 'color-mix(in srgb, #dc2626 45%, transparent)';
+                                            this.style.transform = 'translateY(0)';
+                                            this.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                                        });
+                                        routeBtn.addEventListener('click', function() {
+                                            calculateBikeLaneRoute(map, lngLat);
+                                        });
+                                    }
+                                }, 50);
                             });
                     });
 
