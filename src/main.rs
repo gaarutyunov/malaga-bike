@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
 const STYLES_CSS: Asset = asset!("/assets/styles.css");
 
+// JavaScript assets
+const SEARCH_JS: Asset = asset!("/assets/search.js");
+const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
+
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
@@ -129,6 +133,10 @@ fn App() -> Element {
     rsx! {
         // Load CSS stylesheet using asset macro
         document::Stylesheet { href: STYLES_CSS }
+
+        // Load JavaScript files using asset macro
+        document::Script { src: DRAW_BIKE_LANES_JS }
+        document::Script { src: SEARCH_JS }
 
         div {
             id: "app-container",
