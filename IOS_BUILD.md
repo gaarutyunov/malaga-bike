@@ -120,6 +120,47 @@ dx serve --platform ios
 # The app will automatically reload when you save changes to Rust code
 ```
 
+## Continuous Integration (CI/CD)
+
+The project includes a GitHub Actions workflow that automatically builds the iOS app.
+
+### Automatic Builds
+
+The workflow runs automatically on:
+- **Pull Requests** that modify iOS-related files (src/, assets/, configs)
+- **Pushes to main branch**
+
+These builds are **unsigned** and used for verification only.
+
+### Manual Builds
+
+You can trigger a manual build with optional code signing:
+
+1. Go to **Actions** tab in GitHub
+2. Select **iOS Build** workflow
+3. Click **Run workflow**
+4. Choose whether to sign the build
+
+### Setting Up Code Signing for CI
+
+To enable signed builds in CI, add these secrets to your repository:
+
+1. Go to **Settings → Secrets and variables → Actions**
+2. Add the following secrets:
+   - `APPLE_DEVELOPMENT_TEAM` - Your Apple Developer Team ID
+   - `CODE_SIGN_IDENTITY` - Your signing identity (e.g., "Apple Development")
+   - `IOS_CERTIFICATE_BASE64` - Base64-encoded signing certificate
+   - `IOS_CERTIFICATE_PASSWORD` - Certificate password
+
+For detailed instructions on setting up code signing for CI, see the [iOS CI/CD Setup Guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases).
+
+### Build Artifacts
+
+After each build, artifacts are available for 14 days:
+- Xcode project files
+- Build output
+- Can be downloaded from the Actions tab
+
 ## Distribution
 
 To distribute via TestFlight or App Store:

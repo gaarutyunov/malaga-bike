@@ -125,6 +125,24 @@ See [playwright-tests/README.md](playwright-tests/README.md) for detailed testin
 - ✅ Error handling
 - ✅ Responsive design
 
+## Continuous Integration
+
+The project includes automated workflows for both web and iOS platforms:
+
+### Web Platform CI
+- **Tests**: Rust tests, Clippy, formatting checks
+- **Build verification**: Automated build tests on PRs
+- **Playwright E2E tests**: Full end-to-end testing
+- **Deployment**: Automatic deployment to GitHub Pages on main branch
+
+### iOS Platform CI
+- **Automated builds**: iOS app builds on PRs and main branch
+- **Manual builds**: Trigger builds manually via GitHub Actions
+- **Unsigned verification**: PR builds verify the app compiles
+- **Signed builds**: Optional signed builds for distribution (requires secrets)
+
+See [IOS_BUILD.md](IOS_BUILD.md) for details on setting up iOS code signing for CI.
+
 ## License
 
 This project is open source. Bike lane data is provided by Ayuntamiento de Málaga under CC BY 4.0.
