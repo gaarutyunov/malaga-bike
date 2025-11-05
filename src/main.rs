@@ -450,6 +450,7 @@ async fn web_init_map(
 
 async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
     use gloo_net::http::Request;
+    use std::collections::HashMap;
 
     let response = Request::get(&BIKE_LANES_URL.to_string())
         .send()
@@ -554,7 +555,24 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
         }
     }
 
-    Ok(lanes)
+    // Merge lanes with the same name
+    let mut merged_lanes: HashMap<String, BikeLane> = HashMap::new();
+
+    for lane in lanes {
+        merged_lanes
+            .entry(lane.name.clone())
+            .and_modify(|existing| {
+                // Add the length to the existing lane
+                existing.length_meters += lane.length_meters;
+            })
+            .or_insert(lane);
+    }
+
+    // Convert HashMap back to Vec and sort by name
+    let mut result: Vec<BikeLane> = merged_lanes.into_values().collect();
+    result.sort_by(|a, b| a.name.cmp(&b.name));
+
+    Ok(result)
 }
 
 async fn web_start_geolocation_tracking(
