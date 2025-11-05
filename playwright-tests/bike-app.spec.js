@@ -3,23 +3,32 @@ const { test, expect } = require("@playwright/test");
 
 const BASE_URL = "http://localhost:8080";
 
-test.describe("Malaga Bike App - Basic UI", () => {
-  test("page loads and displays header", async ({ page }) => {
-    console.log("[TEST] Starting navigation to", BASE_URL);
-    
-    // Enable request/response logging for debugging
+/**
+ * Navigate to the base URL with proper error handling and logging
+ * @param {import('@playwright/test').Page} page - Playwright page object
+ * @param {boolean} enableLogging - Whether to enable detailed request/response logging
+ */
+async function navigateToApp(page, enableLogging = false) {
+  if (enableLogging) {
     page.on('request', request => console.log('[REQUEST]', request.method(), request.url()));
     page.on('response', response => console.log('[RESPONSE]', response.status(), response.url()));
     page.on('console', msg => console.log('[PAGE LOG]', msg.text()));
     page.on('pageerror', error => console.log('[PAGE ERROR]', error.message));
     page.on('requestfailed', request => console.log('[REQUEST FAILED]', request.url(), request.failure()?.errorText));
+  }
+  
+  await page.goto(BASE_URL, { 
+    waitUntil: 'domcontentloaded',
+    timeout: 60000 
+  });
+}
+
+test.describe("Malaga Bike App - Basic UI", () => {
+  test("page loads and displays header", async ({ page }) => {
+    console.log("[TEST] Starting navigation to", BASE_URL);
     
-    console.log("[TEST] Calling page.goto()...");
     try {
-      await page.goto(BASE_URL, { 
-        waitUntil: 'domcontentloaded',
-        timeout: 60000 
-      });
+      await navigateToApp(page, true); // Enable logging for first test
       console.log("[TEST] Navigation completed");
     } catch (error) {
       console.log("[TEST] Navigation failed:", error.message);
@@ -34,7 +43,7 @@ test.describe("Malaga Bike App - Basic UI", () => {
   });
 
   test("displays loading state initially", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // The app should show a loading message initially
     const loadingIndicator = page.locator("#loading-indicator");
@@ -54,7 +63,7 @@ test.describe("Malaga Bike App - Basic UI", () => {
   });
 
   test("footer displays bike lanes count", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Wait for the footer to be visible and contain bike lanes count
     const footer = page.locator("#stats-footer");
@@ -63,7 +72,7 @@ test.describe("Malaga Bike App - Basic UI", () => {
   });
 
   test("has correct page title", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Wait for the page to load
     await page.waitForLoadState("domcontentloaded");
@@ -74,7 +83,7 @@ test.describe("Malaga Bike App - Basic UI", () => {
 
 test.describe("Malaga Bike App - Map Display", () => {
   test("map container is rendered", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check if Leaflet map container exists
     const mapContainer = page.locator(".leaflet-container");
@@ -82,7 +91,7 @@ test.describe("Malaga Bike App - Map Display", () => {
   });
 
   test("map controls are visible", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check for zoom controls
     const zoomControl = page.locator(".leaflet-control-zoom");
@@ -90,7 +99,7 @@ test.describe("Malaga Bike App - Map Display", () => {
   });
 
   test("map tiles load correctly", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check if map tiles are loaded
     const mapTiles = page.locator(".leaflet-tile-pane");
@@ -100,7 +109,7 @@ test.describe("Malaga Bike App - Map Display", () => {
 
 test.describe("Malaga Bike App - Bike Lanes", () => {
   test("bike lanes are displayed on map", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Wait for SVG paths (bike lanes) to be rendered
     const svgPaths = page.locator(".leaflet-overlay-pane svg path");
@@ -113,7 +122,7 @@ test.describe("Malaga Bike App - Bike Lanes", () => {
   });
 
   test("footer shows correct bike lanes count", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Get the count from footer using ID
     const footer = page.locator("#stats-footer");
@@ -134,7 +143,7 @@ test.describe("Malaga Bike App - Bike Lanes", () => {
 test.describe("Malaga Bike App - Geolocation", () => {
   test("requests geolocation permission", async ({ page }) => {
     // Geolocation permissions and coordinates are already set globally in config
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check if user location is displayed in header using ID
     const locationText = page.locator("#user-location");
@@ -143,7 +152,7 @@ test.describe("Malaga Bike App - Geolocation", () => {
 
   test("displays user marker on map when location is available", async ({ page }) => {
     // Geolocation permissions and coordinates are already set globally in config
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check if marker icon is present (Leaflet default marker)
     const marker = page.locator(".leaflet-marker-icon");
@@ -152,7 +161,7 @@ test.describe("Malaga Bike App - Geolocation", () => {
 
   test("shows coordinates in header when location is available", async ({ page }) => {
     // Geolocation permissions and coordinates are already set globally in config
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check if coordinates are displayed using ID
     const locationText = page.locator("#user-location");
@@ -169,7 +178,7 @@ test.describe("Malaga Bike App - Error Handling", () => {
       route.abort()
     );
 
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check if error message is displayed using ID, or if app handles it gracefully
     const errorDiv = page.locator("#error-message");
@@ -184,7 +193,7 @@ test.describe("Malaga Bike App - Error Handling", () => {
     // Override permissions for this test to deny geolocation
     await page.context().grantPermissions([]);
 
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // App should still load and display the map
     const mapContainer = page.locator(".leaflet-container");
@@ -198,7 +207,7 @@ test.describe("Malaga Bike App - Error Handling", () => {
 
 test.describe("Malaga Bike App - Styling", () => {
   test("header has gradient background", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Check header styling using ID
     const header = page.locator("#app-header");
@@ -211,7 +220,7 @@ test.describe("Malaga Bike App - Styling", () => {
   });
 
   test("responsive layout adapts to viewport", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Test desktop viewport
     await page.setViewportSize({ width: 1920, height: 1080 });
@@ -229,7 +238,7 @@ test.describe("Malaga Bike App - Styling", () => {
 
 test.describe("Malaga Bike App - Interactions", () => {
   test("map zoom controls work", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     // Find and click zoom in button
     const zoomIn = page.locator(".leaflet-control-zoom-in");
@@ -243,7 +252,7 @@ test.describe("Malaga Bike App - Interactions", () => {
   });
 
   test("map is interactive and can be panned", async ({ page }) => {
-    await page.goto(BASE_URL);
+    await navigateToApp(page);
 
     const map = page.locator(".leaflet-container");
     await expect(map).toBeVisible({ timeout: 30000 });
