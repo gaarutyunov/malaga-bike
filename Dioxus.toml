@@ -44,3 +44,26 @@ identifier = "com.malagabike.app"
 publisher = "Malaga Bike"
 icon = []
 resources = []
+
+# iOS Configuration
+[bundle.ios]
+bundle_name = "Malaga Bike"
+bundle_short_version = "0.1.0"
+bundle_version = "1"
+minimum_os_version = "13.0"
+# iOS capabilities
+capabilities = [
+    "location-services",  # Required for geolocation
+]
+
+# Android Configuration
+[bundle.android]
+min_sdk_version = 24  # Android 7.0
+target_sdk_version = 34  # Android 14
+# Android permissions
+permissions = [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.ACCESS_FINE_LOCATION",
+]

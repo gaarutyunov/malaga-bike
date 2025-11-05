@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-dioxus = { version = "0.7", features = ["web"] }
+dioxus = { version = "0.7", features = ["web", "mobile"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 getrandom = { version = "0.2", features = ["js"] }
@@ -24,8 +24,8 @@ web-sys = { version = "0.3", features = [
     "console",
 ] }
 
-# Desktop/mobile support will be added when Dioxus has stable desktop/mobile releases
-# For now, the code is structured to support multiple platforms via conditional compilation
+# Mobile support enabled - the app runs in a webview on iOS and Android
+# The existing web-based code works seamlessly in mobile webviews
 
 [profile.release]
 opt-level = "z"

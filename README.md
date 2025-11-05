@@ -5,23 +5,35 @@ A Dioxus web application for exploring bike lanes in Málaga, Spain, with real-t
 ## Features
 
 - 📍 **Real-time Location Tracking**: Track your current position while riding
-- 🗺️ **Interactive Map**: Explore Málaga's bike lanes on an interactive Leaflet map
+- 🗺️ **Interactive Map**: Explore Málaga's bike lanes on an interactive map
 - 🛣️ **Open Data Integration**: Uses official bike lane data from Málaga's open data portal
 - 🎨 **Modern UI**: Clean, responsive interface with gradient styling
+- 📱 **Mobile Support**: Native iOS and Android apps via webview
 
 ## Data Source
 
 Bike lane data is sourced from the [Ayuntamiento de Málaga Open Data Portal](https://datosabiertos.malaga.eu/dataset/carriles-bici) under the Creative Commons Attribution 4.0 International License.
 
+## Platforms
+
+This app runs on:
+- 🌐 **Web**: Browser-based application (primary platform)
+- 📱 **iOS**: Native iOS app (iOS 13.0+)
+- 🤖 **Android**: Native Android app (API 24+)
+
 ## Prerequisites
 
+### Web Development
 - Rust (latest stable version)
 - Dioxus CLI: `cargo install dioxus-cli`
 - wasm32 target: `rustup target add wasm32-unknown-unknown`
 
+### Mobile Development
+See [MOBILE.md](MOBILE.md) for detailed mobile build instructions.
+
 ## Building & Running
 
-### Development
+### Web Development
 
 ```bash
 # Install Dioxus CLI if not already installed
@@ -37,13 +49,26 @@ dx serve
 cargo build --target wasm32-unknown-unknown
 ```
 
-### Production Build
+### Web Production Build
 
 ```bash
 dx build --release
 ```
 
 The built application will be in the `dist/` directory.
+
+### Mobile Development
+
+For building iOS and Android apps, see the comprehensive [Mobile Build Guide](MOBILE.md).
+
+Quick start:
+```bash
+# iOS (macOS only)
+dx build --platform ios
+
+# Android
+dx build --platform android
+```
 
 ## Usage
 
@@ -55,12 +80,12 @@ The built application will be in the `dist/` directory.
 
 ## Technology Stack
 
-- **[Dioxus](https://dioxuslabs.com/) 0.7**: Rust UI framework (stable)
-- **[dioxus-leaflet](https://github.com/lheintzmann1/dioxus-leaflet)**: Leaflet map integration for Dioxus
-- **[Leaflet](https://leafletjs.com/)**: Interactive map library
-- **OpenStreetMap**: Map tiles
-- **Web APIs**: Geolocation for position tracking
+- **[Dioxus](https://dioxuslabs.com/) 0.7**: Rust UI framework with web and mobile support
+- **[MapLibre GL JS](https://maplibre.org/)**: High-performance interactive map library
+- **OpenStreetMap**: Map tiles and geocoding
+- **Web APIs**: Geolocation for position tracking (works in webview)
 - **[Playwright](https://playwright.dev/)**: End-to-end testing framework
+- **Native Webview**: WKWebView (iOS) and Android System WebView for mobile apps
 
 ## Testing
 
