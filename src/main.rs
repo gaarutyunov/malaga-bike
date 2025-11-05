@@ -6,6 +6,7 @@ const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
 const STYLES_CSS: Asset = asset!("/assets/styles.css");
 
 // JavaScript assets
+const ERROR_HANDLER_JS: Asset = asset!("/assets/error-handler.js");
 const SEARCH_JS: Asset = asset!("/assets/search.js");
 const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
 
@@ -136,7 +137,8 @@ fn App() -> Element {
         // Load CSS stylesheet using asset macro
         document::Stylesheet { href: STYLES_CSS }
 
-        // Load JavaScript files using asset macro
+        // Load JavaScript files using asset macro (error handler first)
+        document::Script { src: ERROR_HANDLER_JS }
         document::Script { src: DRAW_BIKE_LANES_JS }
         document::Script { src: SEARCH_JS }
 
@@ -405,15 +407,20 @@ async fn web_init_map(
     use gloo_timers::future::TimeoutFuture;
     use js_sys;
 
+    web_sys::console::log_1(&"🚀 Initializing map...".into());
+
     // Fetch bike lanes data first
     match web_fetch_bike_lanes().await {
         Ok(lanes) => {
+            web_sys::console::log_1(&format!("✅ Loaded {} bike lanes", lanes.len()).into());
             bike_lanes.set(lanes);
             // Set loading to false so the map container gets rendered
             loading.set(false);
         }
         Err(e) => {
-            error_msg.set(Some(format!("Error loading bike lanes: {}", e)));
+            let err_msg = format!("Error loading bike lanes: {}", e);
+            web_sys::console::error_1(&err_msg.clone().into());
+            error_msg.set(Some(err_msg));
             loading.set(false);
             return;
         }
@@ -425,11 +432,16 @@ async fn web_init_map(
     let window = web_sys::window().expect("no global window exists");
 
     // Initialize the MapLibre map (now that the container exists)
-    let _ = js_sys::Reflect::get(&window, &"initMalagaBikeMap".into()).and_then(|init_fn| {
+    web_sys::console::log_1(&"📍 Initializing MapLibre...".into());
+    let map_result = js_sys::Reflect::get(&window, &"initMalagaBikeMap".into()).and_then(|init_fn| {
         let args = js_sys::Array::new();
         args.push(&"map-container".into());
         js_sys::Reflect::apply(&init_fn.into(), &window, &args)
     });
+
+    if let Err(e) = map_result {
+        web_sys::console::error_1(&format!("❌ Failed to initialize map: {:?}", e).into());
+    }
 
     // Wait for map to initialize
     TimeoutFuture::new(500).await;
@@ -443,23 +455,38 @@ async fn web_init_map(
     });
 
     // Start geolocation tracking
+    web_sys::console::log_1(&"📍 Starting geolocation tracking...".into());
     if let Err(e) = web_start_geolocation_tracking(user_location).await {
-        error_msg.set(Some(format!("Geolocation error: {}", e)));
+        let err_msg = format!("Geolocation error: {}", e);
+        web_sys::console::warn_1(&err_msg.clone().into());
+        error_msg.set(Some(err_msg));
     }
 }
 
 async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
     use gloo_net::http::Request;
 
+    web_sys::console::log_1(&"🔄 Fetching bike lanes data...".into());
+
     let response = Request::get(&BIKE_LANES_URL.to_string())
         .send()
         .await
-        .map_err(|e| format!("Failed to fetch: {}", e))?;
+        .map_err(|e| {
+            let err_msg = format!("Failed to fetch: {}", e);
+            web_sys::console::error_1(&err_msg.clone().into());
+            err_msg
+        })?;
+
+    web_sys::console::log_1(&format!("✅ Fetch response: {} {}", response.status(), response.status_text()).into());
 
     let geojson: GeoJsonFeatureCollection = response
         .json()
         .await
-        .map_err(|e| format!("Failed to parse JSON: {}", e))?;
+        .map_err(|e| {
+            let err_msg = format!("Failed to parse JSON: {}", e);
+            web_sys::console::error_1(&err_msg.clone().into());
+            err_msg
+        })?;
 
     let mut lanes = Vec::new();
 
