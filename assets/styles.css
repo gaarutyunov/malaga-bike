@@ -233,17 +233,12 @@ button.dock-button[data-active="true"]:hover .dock-icon {
     filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.85) !important;
 }
 
-/* Modal Overlay - Smokey Effect */
+/* Modal Overlay - No Blur */
 #modal-overlay {
     position: fixed !important;
     inset: 0 !important;
-    background: linear-gradient(135deg,
-        rgba(120, 120, 140, 0.25) 0%,
-        rgba(100, 100, 120, 0.3) 50%,
-        rgba(90, 90, 110, 0.35) 100%) !important;
+    background: transparent !important;
     z-index: 999 !important;
-    backdrop-filter: blur(12px) saturate(80%) brightness(85%) !important;
-    -webkit-backdrop-filter: blur(12px) saturate(80%) brightness(85%) !important;
     animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
@@ -256,7 +251,7 @@ button.dock-button[data-active="true"]:hover .dock-icon {
     }
 }
 
-/* Bike Lanes Modal - Smokey Glass Effect */
+/* Bike Lanes Modal - Matching Dock Style */
 .bike-lanes-modal {
     position: fixed !important;
     top: calc(20px + env(safe-area-inset-top, 0px)) !important;
@@ -265,18 +260,15 @@ button.dock-button[data-active="true"]:hover .dock-icon {
     transform: translateX(-50%) !important;
     width: 90% !important;
     max-width: 500px !important;
-    background: linear-gradient(135deg,
-        rgba(140, 140, 160, 0.35) 0%,
-        rgba(120, 120, 145, 0.4) 50%,
-        rgba(110, 110, 135, 0.45) 100%) !important;
-    backdrop-filter: blur(30px) saturate(90%) brightness(90%) !important;
-    -webkit-backdrop-filter: blur(30px) saturate(90%) brightness(90%) !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
     border-radius: 28px !important;
     box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, white 15%, transparent),
-        inset 1.8px 3px 0px -2px color-mix(in srgb, white 50%, transparent),
-        inset -2px -2px 0px -2px color-mix(in srgb, white 40%, transparent),
-        inset -3px -8px 1px -6px color-mix(in srgb, white 30%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
         inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
         inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
         inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
