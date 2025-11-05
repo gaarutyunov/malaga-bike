@@ -237,6 +237,76 @@ If port 8080 is busy:
 - Kill existing processes: `lsof -ti:8080 | xargs kill`
 - Use `reuseExistingServer: true` to reuse running instances
 
+### Navigation Freezes or Hangs
+
+If tests hang when navigating to pages:
+- Ensure `dx serve` is properly installed and working
+- Check that the `webServer.url` property is set in `playwright.config.js`
+- The URL check ensures the server responds with HTTP 200 before tests start
+- Reduce `navigationTimeout` to fail faster (currently set to 60 seconds)
+- Enable debug logging in the first test to see what's happening
+- Verify `stdout: "ignore"` is set to prevent buffer overflow from dev server output
+
+The tests use a `navigateToApp()` helper function that:
+- Sets `waitUntil: 'domcontentloaded'` for faster page loads
+- Has a 60-second timeout per navigation
+- Can enable detailed request/response logging for debugging
+- Provides consistent error handling across all tests
+
+## Debugging
+
+### Enable Verbose Logging
+
+To see detailed request/response logs during test execution, the first test has logging enabled by default. You can enable it for other tests by modifying the `navigateToApp()` call:
+
+```javascript
+// Enable logging for a specific test
+await navigateToApp(page, true);
+```
+
+This will log:
+- All HTTP requests (method and URL)
+- All HTTP responses (status and URL)
+- Browser console messages
+- Page errors
+- Failed requests with error details
+
+### Investigate Hanging Tests
+
+If a test hangs:
+
+1. **Run with headed mode** to see what's happening:
+   ```bash
+   npx playwright test --headed --timeout=120000
+   ```
+
+2. **Check the webServer logs**:
+   - stderr is piped by default and will show errors
+   - stdout is ignored to prevent buffer overflow
+
+3. **Verify server is responding**:
+   ```bash
+   # In a separate terminal, start the server manually
+   cd ..
+   dx serve --port 8080
+   
+   # In another terminal, test the URL
+   curl http://127.0.0.1:8080
+   ```
+
+4. **Use Playwright trace viewer**:
+   - Traces are retained on failure automatically
+   - View with: `npx playwright show-trace trace.zip`
+
+### Common Issues and Solutions
+
+| Issue | Solution |
+|-------|----------|
+| Tests hang at `page.goto()` | Check webServer is starting correctly; ensure URL check is enabled |
+| Navigation timeout | Increase `navigationTimeout` in config or check server performance |
+| Server buffer overflow | Keep `stdout: "ignore"` in webServer config |
+| Server not ready | Use `url` property instead of `port` for HTTP 200 check |
+
 ## CI/CD Integration
 
 ### GitHub Actions Example
