@@ -252,7 +252,8 @@
                     '<div><strong>' + name + '</strong><br/>' +
                     '<span style="opacity: 0.85;">' + address + '</span></div>'
                 ))
-                .addTo(map);
+                .addTo(map)
+                .togglePopup(); // Open the popup automatically when place is selected
         }
 
         // Close the search modal
