@@ -45,6 +45,7 @@ const GRID_FRAGMENT_SHADER: &str = r#"
 "#;
 
 pub struct WebGLRenderer {
+    #[allow(dead_code)]
     canvas: HtmlCanvasElement,
     gl: WebGlRenderingContext,
     line_program: WebGlProgram,
@@ -58,7 +59,9 @@ pub struct WebGLRenderer {
     pub height: f32,
 
     // Buffers
+    #[allow(dead_code)]
     line_buffer: Option<WebGlBuffer>,
+    #[allow(dead_code)]
     grid_buffer: Option<WebGlBuffer>,
 
     // Interaction state
@@ -384,6 +387,7 @@ impl WebGLRenderer {
     }
 
     // Resize canvas
+    #[allow(dead_code)]
     pub fn resize(&mut self, width: u32, height: u32) {
         self.canvas.set_width(width);
         self.canvas.set_height(height);

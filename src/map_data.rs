@@ -38,6 +38,7 @@ pub enum Geometry {
 
 impl Geometry {
     // Extract line string coordinates for rendering
+    #[allow(dead_code)]
     pub fn to_line_coords(&self) -> Vec<Vec<(f32, f32)>> {
         match self {
             Geometry::LineString { coordinates } => {
@@ -64,6 +65,7 @@ impl Geometry {
     }
 
     // Get center point of geometry
+    #[allow(dead_code)]
     pub fn center(&self) -> Option<(f32, f32)> {
         match self {
             Geometry::Point { coordinates } => Some((coordinates[0], coordinates[1])),

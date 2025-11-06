@@ -1,3 +1,6 @@
+// Allow dead code for original App implementation (currently using WebGL demo)
+#![allow(dead_code)]
+
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
