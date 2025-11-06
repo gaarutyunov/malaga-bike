@@ -243,6 +243,13 @@
         }
 
         try {
+            console.log('Creating MapLibre map instance...');
+
+            // Validate MapLibre is properly loaded
+            if (!maplibregl || !maplibregl.Map) {
+                throw new Error('MapLibre GL Map constructor not available');
+            }
+
             // Create the MapLibre map
             const map = new maplibregl.Map({
             container: containerId,
@@ -296,10 +303,12 @@
             });
 
             window.malagaBikeMap = map;
-            console.log('MapLibre map initialized successfully');
+            console.log('✅ MapLibre map initialized successfully');
             return map;
         } catch (error) {
-            console.error('Error initializing MapLibre map:', error);
+            console.error('❌ Error initializing MapLibre map:', error);
+            console.error('Stack:', error.stack);
+            console.error('MapLibre available:', typeof maplibregl !== 'undefined');
             return null;
         }
     };
@@ -532,15 +541,21 @@
                         const lngLat = e.lngLat;
                         console.log(`Map clicked at: [${lngLat.lng}, ${lngLat.lat}]`);
 
-                        // Convert WGS84 to UTM for API call
-                        proj4.defs('EPSG:25830', '+proj=utm +zone=30 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
-                        proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
-                        const [utmX, utmY] = proj4('EPSG:4326', 'EPSG:25830', [lngLat.lng, lngLat.lat]);
+                        try {
+                            // Validate proj4 is loaded
+                            if (typeof proj4 === 'undefined') {
+                                throw new Error('proj4 library not loaded');
+                            }
 
-                        console.log(`Converted to UTM: x=${utmX}, y=${utmY}`);
+                            // Convert WGS84 to UTM for API call
+                            proj4.defs('EPSG:25830', '+proj=utm +zone=30 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
+                            proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
+                            const [utmX, utmY] = proj4('EPSG:4326', 'EPSG:25830', [lngLat.lng, lngLat.lat]);
 
-                        // Call Málaga API to get address
-                        const apiUrl = `https://sig.malaga.eu/territorio/direcciones/geojson/?longitud=${Math.round(utmX)}&latitud=${Math.round(utmY)}`;
+                            console.log(`Converted to UTM: x=${utmX}, y=${utmY}`);
+
+                            // Call Málaga API to get address
+                            const apiUrl = `https://sig.malaga.eu/territorio/direcciones/geojson/?longitud=${Math.round(utmX)}&latitud=${Math.round(utmY)}`;
 
                         fetch(apiUrl)
                             .then(response => response.json())
@@ -788,6 +803,11 @@
                                     }
                                 }, 50);
                             });
+                        } catch (projError) {
+                            console.error('❌ Error in coordinate projection or API call:', projError);
+                            console.error('Stack:', projError.stack);
+                            console.error('proj4 available:', typeof proj4 !== 'undefined');
+                        }
                     });
 
                     // Fit map to bike lanes bounds
@@ -1711,6 +1731,11 @@
                     const feature2 = data.features[j];
 
                     try {
+                        // Validate features before calling turf.lineIntersect
+                        if (!feature1 || !feature1.geometry || !feature2 || !feature2.geometry) {
+                            continue;
+                        }
+
                         // Use turf.lineIntersect to find intersection points
                         const intersections = turf.lineIntersect(feature1, feature2);
 
@@ -1744,8 +1769,12 @@
                             });
                         }
                     } catch (error) {
-                        // Silently skip if there's an error with this pair
-                        // (e.g., invalid geometry)
+                        // Log error with context for debugging webkit-masked-url issues
+                        console.error('Error in turf.lineIntersect for lanes', i, 'and', j);
+                        console.error('Feature1:', feature1?.properties?.DESCRIPCION || 'unknown');
+                        console.error('Feature2:', feature2?.properties?.DESCRIPCION || 'unknown');
+                        console.error('Error:', error);
+                        // Continue processing other lane pairs
                     }
                 }
             }

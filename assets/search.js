@@ -95,28 +95,35 @@
         const coords = feature.geometry.coordinates;
         console.log('Coordinates from API (UTM): ' + JSON.stringify(coords));
 
-        // Málaga API returns coordinates in EPSG:25830 (ETRS89 / UTM zone 30N)
-        // Need to convert to EPSG:4326 (WGS84 lat/lng)
-        const utmX = coords[0];
-        const utmY = coords[1];
+        try {
+            // Validate proj4 is loaded
+            if (typeof proj4 === 'undefined') {
+                console.error('❌ proj4 library not loaded');
+                return;
+            }
 
-        // Define coordinate systems
-        proj4.defs('EPSG:25830', '+proj=utm +zone=30 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
-        proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
+            // Málaga API returns coordinates in EPSG:25830 (ETRS89 / UTM zone 30N)
+            // Need to convert to EPSG:4326 (WGS84 lat/lng)
+            const utmX = coords[0];
+            const utmY = coords[1];
 
-        // Convert from UTM to WGS84
-        const [lng, lat] = proj4('EPSG:25830', 'EPSG:4326', [utmX, utmY]);
-        console.log(`Converted to WGS84 - lng: ${lng}, lat: ${lat}`);
+            // Define coordinate systems
+            proj4.defs('EPSG:25830', '+proj=utm +zone=30 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
+            proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
 
-        // Validate coordinates
-        if (!lng || !lat || isNaN(lng) || isNaN(lat)) {
-            console.error(`Invalid coordinates after conversion: lng=${lng}, lat=${lat}`);
-            return;
-        }
-        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-            console.error(`Coordinates out of range after conversion: lng=${lng}, lat=${lat}`);
-            return;
-        }
+            // Convert from UTM to WGS84
+            const [lng, lat] = proj4('EPSG:25830', 'EPSG:4326', [utmX, utmY]);
+            console.log(`Converted to WGS84 - lng: ${lng}, lat: ${lat}`);
+
+            // Validate coordinates
+            if (!lng || !lat || isNaN(lng) || isNaN(lat)) {
+                console.error(`Invalid coordinates after conversion: lng=${lng}, lat=${lat}`);
+                return;
+            }
+            if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                console.error(`Coordinates out of range after conversion: lng=${lng}, lat=${lat}`);
+                return;
+            }
 
         // Format: abrtipvial nomvial
         const nameParts = [];
@@ -236,13 +243,19 @@
             }
         }
 
-        // Close the search modal
-        const modalOverlay = document.getElementById('modal-overlay');
-        if (modalOverlay) {
-            modalOverlay.click();
-        }
+            // Close the search modal
+            const modalOverlay = document.getElementById('modal-overlay');
+            if (modalOverlay) {
+                modalOverlay.click();
+            }
 
-        console.log(`Selected place: ${name}, lat: ${lat}, lng: ${lng}`);
+            console.log(`Selected place: ${name}, lat: ${lat}, lng: ${lng}`);
+        } catch (projError) {
+            console.error('❌ Error in coordinate projection:', projError);
+            console.error('Stack:', projError.stack);
+            console.error('proj4 available:', typeof proj4 !== 'undefined');
+            console.error('Coordinates:', coords);
+        }
     }
 
 })();
