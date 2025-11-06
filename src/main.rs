@@ -236,7 +236,8 @@ fn App() -> Element {
                                     style: "text-align: left; border: none; width: 100%;",
                                     onclick: move |_| {
                                         let lane_index = index;
-                                        focus_on_lane(lane_index);
+                                        let street_name = lane.street_name.clone();
+                                        focus_on_lane(lane_index, &street_name);
                                         show_list.set(false);
                                     },
                                     div {
@@ -329,13 +330,14 @@ fn App() -> Element {
     }
 }
 
-fn focus_on_lane(lane_index: usize) {
+fn focus_on_lane(lane_index: usize, lane_street_name: &str) {
     use js_sys;
+    use wasm_bindgen::JsValue;
 
     let window = web_sys::window().expect("no global window exists");
     let _ = js_sys::Reflect::get(&window, &"focusOnLane".into()).and_then(|focus_fn| {
         let args = js_sys::Array::new();
-        args.push(&(lane_index as f64).into());
+        args.push(&JsValue::from_str(lane_street_name));
         js_sys::Reflect::apply(&focus_fn.into(), &window, &args)
     });
 }

@@ -948,9 +948,9 @@
         });
     }
 
-    // Function to focus on a specific bike lane
-    window.focusOnLane = function(laneIndex) {
-        console.log('focusOnLane called with index:', laneIndex);
+    // Function to focus on a specific bike lane by street name
+    window.focusOnLane = function(streetName) {
+        console.log('focusOnLane called with street name:', streetName);
 
         const map = window.malagaBikeMap;
         if (!map) {
@@ -959,39 +959,56 @@
         }
 
         const data = window.malagaBikeLanesData;
-        if (!data || !data.features || laneIndex >= data.features.length) {
-            console.error('Invalid lane index or no data:', laneIndex);
+        if (!data || !data.features) {
+            console.error('No data available');
             return;
         }
 
-        const feature = data.features[laneIndex];
-        const props = feature.properties;
-        const geometry = feature.geometry;
+        // Find all features with matching DESCRIPCION (street name)
+        const matchingFeatures = data.features.filter(function(feature) {
+            return feature.properties.DESCRIPCION === streetName;
+        });
 
-        // Calculate bounds for this specific lane
+        if (matchingFeatures.length === 0) {
+            console.error('No features found for street name:', streetName);
+            return;
+        }
+
+        console.log('Found ' + matchingFeatures.length + ' feature(s) for street:', streetName);
+
+        // Calculate bounds for all matching features
         const bounds = new maplibregl.LngLatBounds();
         let centerCoord = null;
+        let totalLength = 0;
+        let firstFeature = matchingFeatures[0];
 
-        if (feature.geometry.type === 'LineString') {
-            feature.geometry.coordinates.forEach(function(coord) {
-                bounds.extend(coord);
-            });
-            // Get the middle coordinate for popup placement
-            const midIndex = Math.floor(feature.geometry.coordinates.length / 2);
-            centerCoord = feature.geometry.coordinates[midIndex];
-        } else if (feature.geometry.type === 'MultiLineString') {
-            feature.geometry.coordinates.forEach(function(line) {
-                line.forEach(function(coord) {
+        matchingFeatures.forEach(function(feature) {
+            if (feature.geometry.type === 'LineString') {
+                feature.geometry.coordinates.forEach(function(coord) {
                     bounds.extend(coord);
                 });
-            });
-            // Get the middle coordinate of the first line for popup placement
-            if (feature.geometry.coordinates[0] && feature.geometry.coordinates[0].length > 0) {
-                const firstLine = feature.geometry.coordinates[0];
-                const midIndex = Math.floor(firstLine.length / 2);
-                centerCoord = firstLine[midIndex];
+                // Use the middle coordinate of the first feature for popup
+                if (!centerCoord) {
+                    const midIndex = Math.floor(feature.geometry.coordinates.length / 2);
+                    centerCoord = feature.geometry.coordinates[midIndex];
+                }
+            } else if (feature.geometry.type === 'MultiLineString') {
+                feature.geometry.coordinates.forEach(function(line) {
+                    line.forEach(function(coord) {
+                        bounds.extend(coord);
+                    });
+                });
+                // Use the middle coordinate of the first line for popup
+                if (!centerCoord && feature.geometry.coordinates[0] && feature.geometry.coordinates[0].length > 0) {
+                    const firstLine = feature.geometry.coordinates[0];
+                    const midIndex = Math.floor(firstLine.length / 2);
+                    centerCoord = firstLine[midIndex];
+                }
             }
-        }
+
+            // Sum up the lengths
+            totalLength += calculateGeometryLength(feature.geometry);
+        });
 
         // Fly to the bounds with padding
         map.fitBounds(bounds, {
@@ -1000,21 +1017,22 @@
             maxZoom: 16
         });
 
-        // Highlight the selected lane
-        highlightBikeLane(map, feature);
+        // Highlight all matching features
+        matchingFeatures.forEach(function(feature) {
+            highlightBikeLane(map, feature);
+        });
 
         // Show popup with lane information after a short delay
         if (centerCoord) {
             setTimeout(function() {
-                // Calculate length from geometry
-                const lengthMeters = calculateGeometryLength(geometry);
-                const lengthFormatted = formatLength(lengthMeters);
+                const lengthFormatted = formatLength(totalLength);
+                const props = firstFeature.properties;
 
                 const popupContent = `
                     <div>
                         <strong>${props.DESCRIPCION || 'Bike Lane'}</strong><br/>
                         ${props.DIRECCION ? '<span style="opacity: 0.85;">' + props.DIRECCION + '</span><br/>' : ''}
-                        <strong>Length:</strong> <span style="opacity: 0.9;">${lengthFormatted}</span>
+                        <strong>Total Length:</strong> <span style="opacity: 0.9;">${lengthFormatted}</span>
                     </div>
                 `;
 
