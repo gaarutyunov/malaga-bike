@@ -156,15 +156,15 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     });
 
     // Pan the map away from user location
-    await page.evaluate(() => {
+    await page.evaluate((targetLoc) => {
       const map = window.malagaBikeMap;
       // Pan map to a different location
       map.flyTo({
-        center: [TARGET_LOCATION.lng, TARGET_LOCATION.lat],
+        center: [targetLoc.lng, targetLoc.lat],
         zoom: 14,
         duration: 1000
       });
-    }, { TARGET_LOCATION });
+    }, TARGET_LOCATION);
 
     // Wait for pan to complete
     await page.waitForTimeout(1500);
