@@ -305,7 +305,7 @@ fn App() -> Element {
                                     placeholder: "Search for a place...",
                                     value: "{search_query()}",
                                     oninput: move |evt| {
-                                        search_query.set(evt.value().clone());
+                                        search_query.set(evt.value());
                                     },
                                 }
                             }
@@ -337,11 +337,11 @@ fn focus_on_lane(lane_index: usize) {
     use js_sys;
 
     let window = web_sys::window().expect("no global window exists");
-    let _ = js_sys::Reflect::get(&window, &"focusOnLane".into()).and_then(|focus_fn| {
+    if let Ok(focus_fn) = js_sys::Reflect::get(&window, &"focusOnLane".into()) {
         let args = js_sys::Array::new();
         args.push(&(lane_index as f64).into());
-        js_sys::Reflect::apply(&focus_fn.into(), &window, &args)
-    });
+        let _ = js_sys::Reflect::apply(&focus_fn.into(), &window, &args);
+    }
 }
 
 // Set up asset paths as global variables for JavaScript to use
@@ -358,45 +358,60 @@ fn web_setup_asset_paths() {
         &asset_paths,
         &"plus".into(),
         &JsValue::from_str(&ICON_PLUS.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"minus".into(),
-        &JsValue::from_str(&ICON_MINUS.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"location".into(),
-        &JsValue::from_str(&ICON_LOCATION.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"eraser".into(),
-        &JsValue::from_str(&ICON_ERASER.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"direction".into(),
-        &JsValue::from_str(&ICON_DIRECTION.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"compass".into(),
-        &JsValue::from_str(&ICON_COMPASS.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"bicycle".into(),
-        &JsValue::from_str(&ICON_BICYCLE.to_string()),
-    );
-    let _ = js_sys::Reflect::set(
-        &asset_paths,
-        &"pin".into(),
-        &JsValue::from_str(&ICON_PIN.to_string()),
-    );
-
-    // Attach to window
-    let _ = js_sys::Reflect::set(&window, &"assetPaths".into(), &asset_paths);
+    )
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"minus".into(),
+            &JsValue::from_str(&ICON_MINUS.to_string()),
+        )
+    })
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"location".into(),
+            &JsValue::from_str(&ICON_LOCATION.to_string()),
+        )
+    })
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"eraser".into(),
+            &JsValue::from_str(&ICON_ERASER.to_string()),
+        )
+    })
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"direction".into(),
+            &JsValue::from_str(&ICON_DIRECTION.to_string()),
+        )
+    })
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"compass".into(),
+            &JsValue::from_str(&ICON_COMPASS.to_string()),
+        )
+    })
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"bicycle".into(),
+            &JsValue::from_str(&ICON_BICYCLE.to_string()),
+        )
+    })
+    .and_then(|_| {
+        js_sys::Reflect::set(
+            &asset_paths,
+            &"pin".into(),
+            &JsValue::from_str(&ICON_PIN.to_string()),
+        )
+    })
+    .and_then(|_| {
+        // Attach to window
+        js_sys::Reflect::set(&window, &"assetPaths".into(), &asset_paths)
+    });
 }
 
 // Web platform implementation using MapLibre GL JS via JavaScript
@@ -429,22 +444,22 @@ async fn web_init_map(
     let window = web_sys::window().expect("no global window exists");
 
     // Initialize the MapLibre map (now that the container exists)
-    let _ = js_sys::Reflect::get(&window, &"initMalagaBikeMap".into()).and_then(|init_fn| {
+    if let Ok(init_fn) = js_sys::Reflect::get(&window, &"initMalagaBikeMap".into()) {
         let args = js_sys::Array::new();
         args.push(&"map-container".into());
-        js_sys::Reflect::apply(&init_fn.into(), &window, &args)
-    });
+        let _ = js_sys::Reflect::apply(&init_fn.into(), &window, &args);
+    }
 
     // Wait for map to initialize
     TimeoutFuture::new(500).await;
 
     // Draw bike lanes on map
-    let _ = js_sys::Reflect::get(&window, &"drawBikeLanes".into()).and_then(|draw_fn| {
+    if let Ok(draw_fn) = js_sys::Reflect::get(&window, &"drawBikeLanes".into()) {
         let args = js_sys::Array::new();
         args.push(&"map-container".into());
         args.push(&BIKE_LANES_URL.to_string().into());
-        js_sys::Reflect::apply(&draw_fn.into(), &window, &args)
-    });
+        let _ = js_sys::Reflect::apply(&draw_fn.into(), &window, &args);
+    }
 
     // Start geolocation tracking
     if let Err(e) = web_start_geolocation_tracking(user_location).await {
@@ -603,13 +618,13 @@ fn web_update_user_marker(loc: LatLng) {
     use js_sys;
 
     let window = web_sys::window().expect("no global window exists");
-    let _ = js_sys::Reflect::get(&window, &"updateUserMarker".into()).and_then(|update_fn| {
+    if let Ok(update_fn) = js_sys::Reflect::get(&window, &"updateUserMarker".into()) {
         let args = js_sys::Array::new();
         args.push(&"map-container".into());
         args.push(&loc.lat.into());
         args.push(&loc.lng.into());
-        js_sys::Reflect::apply(&update_fn.into(), &window, &args)
-    });
+        let _ = js_sys::Reflect::apply(&update_fn.into(), &window, &args);
+    }
 }
 
 fn web_search_places(query: &str) {
@@ -617,9 +632,9 @@ fn web_search_places(query: &str) {
     use wasm_bindgen::JsValue;
 
     let window = web_sys::window().expect("no global window exists");
-    let _ = js_sys::Reflect::get(&window, &"searchPlaces".into()).and_then(|search_fn| {
+    if let Ok(search_fn) = js_sys::Reflect::get(&window, &"searchPlaces".into()) {
         let args = js_sys::Array::new();
         args.push(&JsValue::from_str(query));
-        js_sys::Reflect::apply(&search_fn.into(), &window, &args)
-    });
+        let _ = js_sys::Reflect::apply(&search_fn.into(), &window, &args);
+    }
 }
