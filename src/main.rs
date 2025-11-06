@@ -12,7 +12,6 @@ const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
-const ICON_PLAY: Asset = asset!("/assets/play.svg");
 
 // Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
 const ICON_PLUS: Asset = asset!("/assets/plus.svg");
@@ -67,6 +66,7 @@ struct RouteInfo {
     distance: f64,
     duration_minutes: f64,
     #[serde(skip)]
+    #[allow(dead_code)]
     lanes: Vec<String>,
 }
 
@@ -125,7 +125,6 @@ fn App() -> Element {
     let mut calculated_routes = use_signal(Vec::<RouteInfo>::new);
     let mut selected_route_index = use_signal(|| None::<usize>);
     let mut modal_collapsed = use_signal(|| false);
-    let mut is_navigating = use_signal(|| false);
 
     // Initialize map and load bike lanes
     use_effect(move || {
@@ -527,7 +526,7 @@ fn App() -> Element {
                     div {
                         id: "modal-overlay",
                         onclick: move |_| {
-                            if !selected_route_index().is_some() {
+                            if selected_route_index().is_none() {
                                 show_routing.set(false);
                                 active_button.set(0);
                             }
