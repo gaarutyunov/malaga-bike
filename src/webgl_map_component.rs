@@ -9,13 +9,14 @@ use crate::webgl_renderer::WebGLRenderer;
 
 #[component]
 pub fn WebGLMap(geojson_url: String) -> Element {
-    let renderer = use_signal(|| None::<Rc<RefCell<WebGLRenderer>>>);
-    let geojson_data = use_signal(|| None::<GeoJSON>);
-    let loading = use_signal(|| true);
-    let error = use_signal(|| None::<String>);
+    let mut renderer = use_signal(|| None::<Rc<RefCell<WebGLRenderer>>>);
+    let mut geojson_data = use_signal(|| None::<GeoJSON>);
+    let mut loading = use_signal(|| true);
+    let mut error = use_signal(|| None::<String>);
 
     // Initialize WebGL renderer
     use_effect(move || {
+        let url = geojson_url.clone();
         spawn(async move {
             // Get canvas element
             let window = web_sys::window().expect("no global window");
@@ -37,7 +38,7 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                     renderer.set(Some(renderer_rc.clone()));
 
                     // Load GeoJSON data
-                    match load_geojson(&geojson_url).await {
+                    match load_geojson(&url).await {
                         Ok(data) => {
                             // Calculate center from data bounds
                             if let Some((lon, lat)) = data.center() {
