@@ -278,6 +278,23 @@
             // Add custom liquid glass controls
             map.addControl(new CustomZoomControl(), 'top-right');
 
+            // Add event listeners to disable auto-follow when user interacts with map
+            map.on('dragstart', function() {
+                if (window.malagaBikeLocationFollowEnabled) {
+                    console.log('User dragged map, disabling auto-follow');
+                    window.malagaBikeLocationFollowEnabled = false;
+                    window.malagaBikeLocationFocused = false;
+                    // Reset location button appearance
+                    const icon = window.malagaBikeLocationIcon;
+                    if (icon) {
+                        icon.src = window.assetPaths.location;
+                        icon.alt = 'Location';
+                        icon.parentElement.setAttribute('aria-label', 'Focus on my location');
+                    }
+                    window.setActiveControlButton(null);
+                }
+            });
+
             window.malagaBikeMap = map;
             console.log('MapLibre map initialized successfully');
             return map;
@@ -1036,6 +1053,9 @@
             return;
         }
 
+        // Store previous location for comparison
+        const previousLocation = window.malagaBikeUserLocation;
+
         // Store user location globally for routing
         window.malagaBikeUserLocation = { lat: lat, lng: lng };
         console.log('User location stored: ' + JSON.stringify(window.malagaBikeUserLocation));
@@ -1081,11 +1101,42 @@
             .addTo(map);
             console.log('User marker created successfully');
         }
+
+        // Auto-follow user location if enabled
+        if (window.malagaBikeLocationFollowEnabled) {
+            console.log('Auto-following user location');
+            // Smoothly pan to the new location
+            map.easeTo({
+                center: [lng, lat],
+                duration: 1000,
+                essential: true
+            });
+        }
+
+        // Recalculate route if destination exists and user has moved
+        if (window.malagaDestinationMarker && previousLocation) {
+            // Check if user has moved significantly (more than ~10 meters)
+            const distanceMoved = calculateDistance(
+                [previousLocation.lng, previousLocation.lat],
+                [lng, lat]
+            );
+
+            if (distanceMoved > 10) { // More than 10 meters
+                console.log('User has moved ' + distanceMoved.toFixed(1) + 'm, recalculating route');
+                const destLngLat = window.malagaDestinationMarker.getLngLat();
+                window.calculateBikeLaneRoute(map, { lng: destLngLat.lng, lat: destLngLat.lat });
+            }
+        }
     };
 
     // Global variable to store user location
     if (!window.malagaBikeUserLocation) {
         window.malagaBikeUserLocation = null;
+    }
+
+    // Global flag to enable/disable auto-follow of user location
+    if (typeof window.malagaBikeLocationFollowEnabled === 'undefined') {
+        window.malagaBikeLocationFollowEnabled = false;
     }
 
     // Function to focus on user's current location
@@ -1138,7 +1189,7 @@
         const button = window.malagaBikeLocationButton;
 
         if (!window.malagaBikeLocationFocused) {
-            // First press: Focus on user location
+            // First press: Focus on user location and enable auto-follow
             const userMarker = window.malagaBikeUserMarker;
             if (!userMarker) {
                 console.log('User location not available yet');
@@ -1153,6 +1204,10 @@
                 essential: true
             });
 
+            // Enable auto-follow mode
+            window.malagaBikeLocationFollowEnabled = true;
+            console.log('Location follow mode enabled');
+
             // Update state and button icon
             window.malagaBikeLocationFocused = true;
             if (icon) {
@@ -1163,8 +1218,12 @@
             // Set button as active
             window.setActiveControlButton(button);
         } else {
-            // Second press: Reset compass bearing to north
+            // Second press: Reset compass bearing to north and disable auto-follow
             map.resetNorth();
+
+            // Disable auto-follow mode
+            window.malagaBikeLocationFollowEnabled = false;
+            console.log('Location follow mode disabled');
 
             // Reset state and button icon
             window.malagaBikeLocationFocused = false;
