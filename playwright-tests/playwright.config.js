@@ -25,8 +25,8 @@ module.exports = defineConfig({
     navigationTimeout: 10 * 60 * 1000,
     // Grant geolocation permissions globally
     permissions: ['geolocation'],
-    // Set default geolocation to Malaga center
-    geolocation: { latitude: 36.7213, longitude: -4.4214 },
+    // Set default geolocation to initial test location in Málaga
+    geolocation: { latitude: 36.7072144, longitude: -4.4394673 },
   },
 
   timeout: 10 * 60 * 1000,
