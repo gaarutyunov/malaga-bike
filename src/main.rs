@@ -1,6 +1,13 @@
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
+mod webgl_renderer;
+mod map_data;
+mod webgl_map_component;
+mod webgl_demo;
+
+use webgl_demo::WebGLDemo;
+
 // Static assets using Dioxus asset macro
 const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
 const STYLES_CSS: Asset = asset!("/assets/styles.css");
@@ -85,7 +92,11 @@ struct GeoJsonGeometry {
 }
 
 fn main() {
-    dioxus::launch(App);
+    // Launch WebGL demo with custom minimal renderer
+    dioxus::launch(WebGLDemo);
+
+    // Original app with MapLibre (commented out)
+    // dioxus::launch(App);
 }
 
 #[component]
