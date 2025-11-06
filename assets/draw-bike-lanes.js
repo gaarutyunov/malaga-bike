@@ -2222,7 +2222,7 @@
 
         // Add distance from start to first lane
         const startLanePoint = findNearestPointOnLane(start, startLaneInfo.feature);
-        totalDistance += calculateDistance(start, startLanePoint);
+        totalDistance += calculateDistance([start.lng, start.lat], [startLanePoint.lng, startLanePoint.lat]);
 
         // Add distance for all lanes
         for (const laneInfo of routeLanes) {
@@ -2232,7 +2232,7 @@
 
         // Add distance from last lane to end
         const endLanePoint = findNearestPointOnLane(end, endLaneInfo.feature);
-        totalDistance += calculateDistance(endLanePoint, end);
+        totalDistance += calculateDistance([endLanePoint.lng, endLanePoint.lat], [end.lng, end.lat]);
 
         // Calculate estimated duration (assuming average bike speed of 15 km/h)
         const durationMinutes = (totalDistance / 1000) / 15 * 60;
