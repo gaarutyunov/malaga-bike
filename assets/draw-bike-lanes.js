@@ -341,7 +341,7 @@
                             'line-cap': 'round'
                         },
                         paint: {
-                            'line-color': '#3b82f6',
+                            'line-color': '#10b981',
                             'line-width': 10,
                             'line-opacity': 0.8
                         }
@@ -551,7 +551,7 @@
                                 icon.src = window.assetPaths.pin;
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
-                                icon.style.filter = 'brightness(0) saturate(100%) invert(40%) sepia(90%) saturate(2500%) hue-rotate(210deg) brightness(95%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
+                                icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
                                 el.appendChild(icon);
 
                                 // Create popup content with places list
@@ -689,7 +689,7 @@
                                 icon.src = window.assetPaths.pin;
                                 icon.style.width = '32px';
                                 icon.style.height = '32px';
-                                icon.style.filter = 'brightness(0) saturate(100%) invert(40%) sepia(90%) saturate(2500%) hue-rotate(210deg) brightness(95%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
+                                icon.style.filter = 'brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(7471%) hue-rotate(359deg) brightness(93%) contrast(95%) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))';
                                 el.appendChild(icon);
 
                                 // Create popup content with bicycle button
