@@ -435,10 +435,10 @@ async fn web_init_map(
     use gloo_timers::future::TimeoutFuture;
     use js_sys;
 
-    // Start a timeout task that will trigger after 15 seconds
+    // Start a timeout task that will trigger after 3 seconds
     spawn(async move {
-        TimeoutFuture::new(15000).await;
-        // If still loading after 15 seconds, set timeout flag
+        TimeoutFuture::new(3000).await;
+        // If still loading after 3 seconds, set timeout flag
         if loading() {
             map_load_timeout.set(true);
         }
