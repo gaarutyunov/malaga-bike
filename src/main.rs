@@ -6,6 +6,7 @@ const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
 const STYLES_CSS: Asset = asset!("/assets/styles.css");
 
 // JavaScript assets
+const TURF_BUNDLE_JS: Asset = asset!("/assets/turf-bundle.js");
 const SEARCH_JS: Asset = asset!("/assets/search.js");
 const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
 
@@ -144,7 +145,8 @@ fn App() -> Element {
         // Load CSS stylesheet using asset macro
         document::Stylesheet { href: STYLES_CSS }
 
-        // Load JavaScript files using asset macro
+        // Load JavaScript files using asset macro (order matters: turf must load first)
+        document::Script { src: TURF_BUNDLE_JS }
         document::Script { src: DRAW_BIKE_LANES_JS }
         document::Script { src: SEARCH_JS }
 
