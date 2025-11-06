@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
-use web_sys::{HtmlCanvasElement, MouseEvent, WheelEvent};
+use web_sys::HtmlCanvasElement;
 
 use crate::map_data::{load_geojson, GeoJSON};
 use crate::webgl_renderer::WebGLRenderer;
@@ -149,13 +149,11 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                 if let Some(renderer_rc) = renderer.read().as_ref() {
                     {
                         let r = renderer_rc.borrow();
+                        let feature_count = geojson_data.read().as_ref().map(|g| g.features.len()).unwrap_or(0);
                         rsx! {
                             div { "Zoom: {r.zoom:.1}" }
                             div { "Center: {r.center_lat:.4}, {r.center_lon:.4}" }
-                            div {
-                                "Features: "
-                                {geojson_data.read().as_ref().map(|g| g.features.len()).unwrap_or(0)}
-                            }
+                            div { "Features: {feature_count}" }
                         }
                     }
                 }
