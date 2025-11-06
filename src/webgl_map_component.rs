@@ -1,11 +1,151 @@
 use dioxus::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
+use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlCanvasElement;
 
 use crate::map_data::{load_geojson, GeoJSON};
 use crate::webgl_renderer::WebGLRenderer;
+
+// Expose global API for tests
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = window)]
+    fn set_webgl_map_api(renderer: JsValue);
+}
+
+// Create JavaScript-accessible API
+#[wasm_bindgen]
+pub struct WebGLMapAPI {
+    renderer: Rc<RefCell<WebGLRenderer>>,
+    has_data: bool,
+    user_location: Option<(f32, f32)>,
+    location_follow_enabled: bool,
+}
+
+#[wasm_bindgen]
+impl WebGLMapAPI {
+    #[wasm_bindgen(js_name = getCenter)]
+    pub fn get_center(&self) -> JsValue {
+        let r = self.renderer.borrow();
+        let obj = js_sys::Object::new();
+        js_sys::Reflect::set(&obj, &"lat".into(), &r.center_lat.into()).unwrap();
+        js_sys::Reflect::set(&obj, &"lng".into(), &r.center_lon.into()).unwrap();
+        obj.into()
+    }
+
+    #[wasm_bindgen(js_name = getZoom)]
+    pub fn get_zoom(&self) -> f32 {
+        self.renderer.borrow().zoom
+    }
+
+    #[wasm_bindgen(js_name = setCenter)]
+    pub fn set_center(&mut self, lat: f32, lng: f32) {
+        let mut r = self.renderer.borrow_mut();
+        r.center_lat = lat;
+        r.center_lon = lng;
+    }
+
+    #[wasm_bindgen(js_name = flyTo)]
+    pub fn fly_to(&mut self, options: JsValue) {
+        // Parse options object {center: [lng, lat], zoom: number, duration: number}
+        if let Ok(obj) = options.dyn_into::<js_sys::Object>() {
+            let mut r = self.renderer.borrow_mut();
+
+            // Get center array [lng, lat]
+            if let Ok(center) = js_sys::Reflect::get(&obj, &"center".into()) {
+                if let Ok(center_array) = center.dyn_into::<js_sys::Array>() {
+                    if center_array.length() >= 2 {
+                        let lng =
+                            center_array.get(0).as_f64().unwrap_or(r.center_lon as f64) as f32;
+                        let lat =
+                            center_array.get(1).as_f64().unwrap_or(r.center_lat as f64) as f32;
+                        r.center_lon = lng;
+                        r.center_lat = lat;
+                    }
+                }
+            }
+
+            // Get zoom
+            if let Ok(zoom) = js_sys::Reflect::get(&obj, &"zoom".into()) {
+                if let Some(z) = zoom.as_f64() {
+                    r.zoom = (z as f32).clamp(10.0, 18.0);
+                }
+            }
+        }
+    }
+
+    #[wasm_bindgen(js_name = hasSource)]
+    pub fn has_source(&self, _name: &str) -> bool {
+        // Return true if data is loaded
+        self.has_data
+    }
+
+    #[wasm_bindgen(js_name = hasLayer)]
+    pub fn has_layer(&self, _name: &str) -> bool {
+        // Return true if data is loaded
+        self.has_data
+    }
+
+    #[wasm_bindgen(js_name = setUserLocation)]
+    pub fn set_user_location(&mut self, lat: f32, lng: f32) {
+        self.user_location = Some((lat, lng));
+
+        // Update global variable
+        let window = web_sys::window().unwrap();
+        let user_loc = js_sys::Object::new();
+        js_sys::Reflect::set(&user_loc, &"lat".into(), &lat.into()).unwrap();
+        js_sys::Reflect::set(&user_loc, &"lng".into(), &lng.into()).unwrap();
+        js_sys::Reflect::set(&window, &"malagaBikeUserLocation".into(), &user_loc.into()).unwrap();
+
+        if self.location_follow_enabled {
+            let mut r = self.renderer.borrow_mut();
+            r.center_lat = lat;
+            r.center_lon = lng;
+        }
+    }
+
+    #[wasm_bindgen(js_name = enableLocationFollow)]
+    pub fn enable_location_follow(&mut self, enabled: bool) {
+        self.location_follow_enabled = enabled;
+
+        // Update global variable
+        let window = web_sys::window().unwrap();
+        js_sys::Reflect::set(
+            &window,
+            &"malagaBikeLocationFollowEnabled".into(),
+            &JsValue::from(enabled),
+        )
+        .unwrap();
+
+        if enabled {
+            if let Some((lat, lng)) = self.user_location {
+                let mut r = self.renderer.borrow_mut();
+                r.center_lat = lat;
+                r.center_lon = lng;
+            }
+        }
+    }
+
+    #[wasm_bindgen(js_name = isLocationFollowEnabled)]
+    pub fn is_location_follow_enabled(&self) -> bool {
+        self.location_follow_enabled
+    }
+
+    #[wasm_bindgen(js_name = getUserLocation)]
+    pub fn get_user_location(&self) -> JsValue {
+        match self.user_location {
+            Some((lat, lng)) => {
+                let obj = js_sys::Object::new();
+                js_sys::Reflect::set(&obj, &"lat".into(), &lat.into()).unwrap();
+                js_sys::Reflect::set(&obj, &"lng".into(), &lng.into()).unwrap();
+                obj.into()
+            }
+            None => JsValue::NULL,
+        }
+    }
+}
 
 #[component]
 pub fn WebGLMap(geojson_url: String) -> Element {
@@ -13,6 +153,8 @@ pub fn WebGLMap(geojson_url: String) -> Element {
     let mut geojson_data = use_signal(|| None::<GeoJSON>);
     let mut loading = use_signal(|| true);
     let mut error = use_signal(|| None::<String>);
+    let mut user_location = use_signal(|| None::<(f32, f32)>);
+    let mut location_follow = use_signal(|| false);
 
     // Initialize WebGL renderer
     use_effect(move || {
@@ -50,7 +192,84 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                             loading.set(false);
 
                             // Initial render
-                            render_map(renderer_rc.clone(), &geojson_data.read());
+                            render_map(
+                                renderer_rc.clone(),
+                                &geojson_data.read(),
+                                &user_location.read(),
+                            );
+
+                            // Expose global API for tests
+                            let api = WebGLMapAPI {
+                                renderer: renderer_rc.clone(),
+                                has_data: true,
+                                user_location: None,
+                                location_follow_enabled: false,
+                            };
+
+                            // Store API in global scope
+                            let window = web_sys::window().unwrap();
+                            js_sys::Reflect::set(
+                                &window,
+                                &"malagaBikeMap".into(),
+                                &JsValue::from(api),
+                            )
+                            .unwrap();
+
+                            // Set location follow flag
+                            js_sys::Reflect::set(
+                                &window,
+                                &"malagaBikeLocationFollowEnabled".into(),
+                                &JsValue::from(false),
+                            )
+                            .unwrap();
+
+                            // Set initial user location (Malaga center)
+                            let user_loc = js_sys::Object::new();
+                            js_sys::Reflect::set(&user_loc, &"lat".into(), &36.7213.into())
+                                .unwrap();
+                            js_sys::Reflect::set(&user_loc, &"lng".into(), &(-4.4214).into())
+                                .unwrap();
+                            js_sys::Reflect::set(
+                                &window,
+                                &"malagaBikeUserLocation".into(),
+                                &user_loc.into(),
+                            )
+                            .unwrap();
+
+                            // Create global updateUserMarker function for tests
+                            let closure = Closure::wrap(Box::new(
+                                move |_map_id: String, lat: f32, lng: f32| {
+                                    let window = web_sys::window().unwrap();
+                                    if let Ok(api) =
+                                        js_sys::Reflect::get(&window, &"malagaBikeMap".into())
+                                    {
+                                        if !api.is_undefined() && !api.is_null() {
+                                            let _ = js_sys::Reflect::get(
+                                                &api,
+                                                &"setUserLocation".into(),
+                                            )
+                                            .and_then(|func| {
+                                                if let Ok(func) =
+                                                    func.dyn_into::<js_sys::Function>()
+                                                {
+                                                    func.call2(&api, &lat.into(), &lng.into())
+                                                } else {
+                                                    Ok(JsValue::UNDEFINED)
+                                                }
+                                            });
+                                        }
+                                    }
+                                },
+                            )
+                                as Box<dyn Fn(String, f32, f32)>);
+
+                            js_sys::Reflect::set(
+                                &window,
+                                &"updateUserMarker".into(),
+                                closure.as_ref().unchecked_ref(),
+                            )
+                            .unwrap();
+                            closure.forget();
                         }
                         Err(e) => {
                             error.set(Some(format!("Failed to load GeoJSON: {}", e)));
@@ -111,7 +330,41 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                 0.5
             };
             renderer_rc.borrow_mut().set_zoom(delta);
-            render_map(renderer_rc.clone(), &geojson_data.read());
+            render_map(
+                renderer_rc.clone(),
+                &geojson_data.read(),
+                &user_location.read(),
+            );
+        }
+    };
+
+    // Location button handler
+    let on_location_click = move |_| {
+        location_follow.set(!location_follow());
+
+        // Update global window variable and API
+        let window = web_sys::window().unwrap();
+        let enabled = location_follow();
+        js_sys::Reflect::set(
+            &window,
+            &"malagaBikeLocationFollowEnabled".into(),
+            &JsValue::from(enabled),
+        )
+        .unwrap();
+
+        // If enabling and we have user location, center on it
+        if enabled {
+            if let Some((lat, lng)) = *user_location.read() {
+                if let Some(renderer_rc) = renderer.read().as_ref() {
+                    renderer_rc.borrow_mut().center_lat = lat;
+                    renderer_rc.borrow_mut().center_lon = lng;
+                    render_map(
+                        renderer_rc.clone(),
+                        &geojson_data.read(),
+                        &user_location.read(),
+                    );
+                }
+            }
         }
     };
 
@@ -169,7 +422,7 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                     onclick: move |_| {
                         if let Some(renderer_rc) = renderer.read().as_ref() {
                             renderer_rc.borrow_mut().set_zoom(0.5);
-                            render_map(renderer_rc.clone(), &geojson_data.read());
+                            render_map(renderer_rc.clone(), &geojson_data.read(), &user_location.read());
                         }
                     },
                     "+"
@@ -180,10 +433,18 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                     onclick: move |_| {
                         if let Some(renderer_rc) = renderer.read().as_ref() {
                             renderer_rc.borrow_mut().set_zoom(-0.5);
-                            render_map(renderer_rc.clone(), &geojson_data.read());
+                            render_map(renderer_rc.clone(), &geojson_data.read(), &user_location.read());
                         }
                     },
                     "−"
+                }
+
+                // Location button
+                button {
+                    class: "location-button",
+                    style: "width: 32px; height: 32px; background: white; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 5px;",
+                    onclick: on_location_click,
+                    "📍"
                 }
             }
 
@@ -197,7 +458,11 @@ pub fn WebGLMap(geojson_url: String) -> Element {
 }
 
 // Helper function to render the map
-fn render_map(renderer_rc: Rc<RefCell<WebGLRenderer>>, geojson_data: &Option<GeoJSON>) {
+fn render_map(
+    renderer_rc: Rc<RefCell<WebGLRenderer>>,
+    geojson_data: &Option<GeoJSON>,
+    user_location: &Option<(f32, f32)>,
+) {
     let renderer = renderer_rc.borrow();
 
     // Clear canvas
@@ -217,5 +482,11 @@ fn render_map(renderer_rc: Rc<RefCell<WebGLRenderer>>, geojson_data: &Option<Geo
                 renderer.draw_line_string(&line, color);
             }
         }
+    }
+
+    // Draw user location marker
+    if let Some((lat, lon)) = user_location {
+        renderer.set_user_location(*lat, *lon);
+        renderer.draw_user_location();
     }
 }

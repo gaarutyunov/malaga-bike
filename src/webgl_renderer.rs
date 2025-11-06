@@ -70,6 +70,9 @@ pub struct WebGLRenderer {
     pub drag_start_y: f32,
     pub drag_start_lat: f32,
     pub drag_start_lon: f32,
+
+    // User location
+    user_location: Option<(f32, f32)>, // (lat, lon)
 }
 
 impl WebGLRenderer {
@@ -115,7 +118,84 @@ impl WebGLRenderer {
             drag_start_y: 0.0,
             drag_start_lat: 0.0,
             drag_start_lon: 0.0,
+            user_location: None,
         })
+    }
+
+    // Set user location
+    pub fn set_user_location(&mut self, lat: f32, lon: f32) {
+        self.user_location = Some((lat, lon));
+    }
+
+    // Draw user location marker
+    pub fn draw_user_location(&self) {
+        if let Some((lat, lon)) = self.user_location {
+            let (x, y) = self.lat_lon_to_ndc(lat, lon);
+
+            // Create circle vertices for user marker
+            let segments = 16;
+            let radius_ndc = 0.015; // Radius in NDC space
+            let mut vertices = Vec::new();
+
+            // Create triangle fan for filled circle
+            for i in 0..=segments {
+                let angle = (i as f32 / segments as f32) * 2.0 * std::f32::consts::PI;
+                let px = x + angle.cos() * radius_ndc;
+                let py = y + angle.sin() * radius_ndc;
+                vertices.push(px);
+                vertices.push(py);
+            }
+
+            // Create buffer
+            let buffer = self
+                .gl
+                .create_buffer()
+                .ok_or("Failed to create buffer")
+                .unwrap();
+            self.gl
+                .bind_buffer(WebGlRenderingContext::ARRAY_BUFFER, Some(&buffer));
+
+            unsafe {
+                let array = js_sys::Float32Array::view(&vertices);
+                self.gl.buffer_data_with_array_buffer_view(
+                    WebGlRenderingContext::ARRAY_BUFFER,
+                    &array,
+                    WebGlRenderingContext::STATIC_DRAW,
+                );
+            }
+
+            self.gl.use_program(Some(&self.line_program));
+
+            // Set up attributes
+            let position_loc =
+                self.gl
+                    .get_attrib_location(&self.line_program, "a_position") as u32;
+            self.gl.enable_vertex_attrib_array(position_loc);
+            self.gl.vertex_attrib_pointer_with_i32(
+                position_loc,
+                2,
+                WebGlRenderingContext::FLOAT,
+                false,
+                0,
+                0,
+            );
+
+            // Set color - red for user location
+            let color_loc = self.gl.get_uniform_location(&self.line_program, "u_color");
+            self.gl.uniform4f(color_loc.as_ref(), 0.94, 0.27, 0.27, 0.9); // Red color
+
+            // Set projection and view matrices
+            self.set_matrices(&self.line_program);
+
+            // Draw filled circle
+            self.gl.draw_arrays(
+                WebGlRenderingContext::TRIANGLE_FAN,
+                0,
+                (vertices.len() / 2) as i32,
+            );
+
+            self.gl.disable_vertex_attrib_array(position_loc);
+        }
     }
 
     // Convert lat/lon to normalized device coordinates
