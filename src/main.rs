@@ -106,7 +106,14 @@ fn App() -> Element {
         web_setup_asset_paths();
 
         spawn(async move {
-            web_init_map(bike_lanes, loading, map_load_timeout, error_msg, user_location).await;
+            web_init_map(
+                bike_lanes,
+                loading,
+                map_load_timeout,
+                error_msg,
+                user_location,
+            )
+            .await;
         });
     });
 
