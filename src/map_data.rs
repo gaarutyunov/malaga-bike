@@ -41,10 +41,7 @@ impl Geometry {
     pub fn to_line_coords(&self) -> Vec<Vec<(f32, f32)>> {
         match self {
             Geometry::LineString { coordinates } => {
-                vec![coordinates
-                    .iter()
-                    .map(|c| (c[0], c[1]))
-                    .collect()]
+                vec![coordinates.iter().map(|c| (c[0], c[1])).collect()]
             }
             Geometry::MultiLineString { coordinates } => coordinates
                 .iter()
@@ -74,9 +71,9 @@ impl Geometry {
                 if coordinates.is_empty() {
                     return None;
                 }
-                let sum: (f32, f32) = coordinates.iter().fold((0.0, 0.0), |acc, c| {
-                    (acc.0 + c[0], acc.1 + c[1])
-                });
+                let sum: (f32, f32) = coordinates
+                    .iter()
+                    .fold((0.0, 0.0), |acc, c| (acc.0 + c[0], acc.1 + c[1]));
                 Some((
                     sum.0 / coordinates.len() as f32,
                     sum.1 / coordinates.len() as f32,
@@ -91,10 +88,7 @@ impl Geometry {
                     total_points += line.len();
                     line.iter().fold(acc, |a, c| (a.0 + c[0], a.1 + c[1]))
                 });
-                Some((
-                    sum.0 / total_points as f32,
-                    sum.1 / total_points as f32,
-                ))
+                Some((sum.0 / total_points as f32, sum.1 / total_points as f32))
             }
             _ => None,
         }
@@ -104,7 +98,12 @@ impl Geometry {
     pub fn bounds(&self) -> Option<(f32, f32, f32, f32)> {
         let coords = match self {
             Geometry::Point { coordinates } => {
-                return Some((coordinates[0], coordinates[1], coordinates[0], coordinates[1]))
+                return Some((
+                    coordinates[0],
+                    coordinates[1],
+                    coordinates[0],
+                    coordinates[1],
+                ))
             }
             Geometry::LineString { coordinates } => coordinates.clone(),
             Geometry::MultiLineString { coordinates } => {
@@ -169,10 +168,9 @@ impl GeoJSON {
 
     // Calculate center of all features
     pub fn center(&self) -> Option<(f32, f32)> {
-        self.bounds()
-            .map(|(min_lon, min_lat, max_lon, max_lat)| {
-                ((min_lon + max_lon) / 2.0, (min_lat + max_lat) / 2.0)
-            })
+        self.bounds().map(|(min_lon, min_lat, max_lon, max_lat)| {
+            ((min_lon + max_lon) / 2.0, (min_lat + max_lat) / 2.0)
+        })
     }
 }
 

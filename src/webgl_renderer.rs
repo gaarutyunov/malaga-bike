@@ -1,6 +1,6 @@
-use wasm_bindgen::JsCast;
-use web_sys::{WebGlRenderingContext, WebGlProgram, WebGlShader, WebGlBuffer, HtmlCanvasElement};
 use nalgebra::{Matrix4, Vector3};
+use wasm_bindgen::JsCast;
+use web_sys::{HtmlCanvasElement, WebGlBuffer, WebGlProgram, WebGlRenderingContext, WebGlShader};
 
 // Vertex shader for rendering lines (minimal design)
 const VERTEX_SHADER: &str = r#"
@@ -90,14 +90,17 @@ impl WebGLRenderer {
 
         // Enable blending for transparency
         gl.enable(WebGlRenderingContext::BLEND);
-        gl.blend_func(WebGlRenderingContext::SRC_ALPHA, WebGlRenderingContext::ONE_MINUS_SRC_ALPHA);
+        gl.blend_func(
+            WebGlRenderingContext::SRC_ALPHA,
+            WebGlRenderingContext::ONE_MINUS_SRC_ALPHA,
+        );
 
         Ok(Self {
             canvas,
             gl,
             line_program,
             grid_program,
-            center_lat: 36.7213,  // Malaga center
+            center_lat: 36.7213, // Malaga center
             center_lon: -4.4214,
             zoom: 14.0,
             width,
@@ -126,7 +129,9 @@ impl WebGLRenderer {
         // Center on the view
         let center_x = (self.center_lon + 180.0) / 360.0;
         let center_lat_rad = self.center_lat.to_radians();
-        let center_merc_n = (center_lat_rad / 2.0 + std::f32::consts::PI / 4.0).tan().ln();
+        let center_merc_n = (center_lat_rad / 2.0 + std::f32::consts::PI / 4.0)
+            .tan()
+            .ln();
         let center_y = (1.0 - center_merc_n / std::f32::consts::PI) / 2.0;
 
         // Scale to viewport
@@ -149,7 +154,9 @@ impl WebGLRenderer {
         // Convert from NDC to world coordinates
         let center_x = (self.center_lon + 180.0) / 360.0;
         let center_lat_rad = self.center_lat.to_radians();
-        let center_merc_n = (center_lat_rad / 2.0 + std::f32::consts::PI / 4.0).tan().ln();
+        let center_merc_n = (center_lat_rad / 2.0 + std::f32::consts::PI / 4.0)
+            .tan()
+            .ln();
         let center_y = (1.0 - center_merc_n / std::f32::consts::PI) / 2.0;
 
         let world_x = center_x + (ndc_x / (scale * aspect * 2.0));
@@ -178,8 +185,13 @@ impl WebGLRenderer {
         }
 
         // Create or update buffer
-        let buffer = self.gl.create_buffer().ok_or("Failed to create buffer").unwrap();
-        self.gl.bind_buffer(WebGlRenderingContext::ARRAY_BUFFER, Some(&buffer));
+        let buffer = self
+            .gl
+            .create_buffer()
+            .ok_or("Failed to create buffer")
+            .unwrap();
+        self.gl
+            .bind_buffer(WebGlRenderingContext::ARRAY_BUFFER, Some(&buffer));
 
         unsafe {
             let array = js_sys::Float32Array::view(&grid_lines);
@@ -193,7 +205,9 @@ impl WebGLRenderer {
         self.gl.use_program(Some(&self.grid_program));
 
         // Set up attributes
-        let position_loc = self.gl.get_attrib_location(&self.grid_program, "a_position") as u32;
+        let position_loc =
+            self.gl
+                .get_attrib_location(&self.grid_program, "a_position") as u32;
         self.gl.enable_vertex_attrib_array(position_loc);
         self.gl.vertex_attrib_pointer_with_i32(
             position_loc,
@@ -213,7 +227,11 @@ impl WebGLRenderer {
 
         // Draw lines
         self.gl.line_width(1.0);
-        self.gl.draw_arrays(WebGlRenderingContext::LINES, 0, (grid_lines.len() / 2) as i32);
+        self.gl.draw_arrays(
+            WebGlRenderingContext::LINES,
+            0,
+            (grid_lines.len() / 2) as i32,
+        );
 
         self.gl.disable_vertex_attrib_array(position_loc);
     }
@@ -265,8 +283,13 @@ impl WebGLRenderer {
         }
 
         // Create buffer
-        let buffer = self.gl.create_buffer().ok_or("Failed to create buffer").unwrap();
-        self.gl.bind_buffer(WebGlRenderingContext::ARRAY_BUFFER, Some(&buffer));
+        let buffer = self
+            .gl
+            .create_buffer()
+            .ok_or("Failed to create buffer")
+            .unwrap();
+        self.gl
+            .bind_buffer(WebGlRenderingContext::ARRAY_BUFFER, Some(&buffer));
 
         unsafe {
             let array = js_sys::Float32Array::view(&vertices);
@@ -280,7 +303,9 @@ impl WebGLRenderer {
         self.gl.use_program(Some(&self.line_program));
 
         // Set up attributes
-        let position_loc = self.gl.get_attrib_location(&self.line_program, "a_position") as u32;
+        let position_loc =
+            self.gl
+                .get_attrib_location(&self.line_program, "a_position") as u32;
         self.gl.enable_vertex_attrib_array(position_loc);
         self.gl.vertex_attrib_pointer_with_i32(
             position_loc,
@@ -293,14 +318,19 @@ impl WebGLRenderer {
 
         // Set color
         let color_loc = self.gl.get_uniform_location(&self.line_program, "u_color");
-        self.gl.uniform4f(color_loc.as_ref(), color[0], color[1], color[2], color[3]);
+        self.gl
+            .uniform4f(color_loc.as_ref(), color[0], color[1], color[2], color[3]);
 
         // Set projection and view matrices
         self.set_matrices(&self.line_program);
 
         // Draw line strip
         self.gl.line_width(2.0);
-        self.gl.draw_arrays(WebGlRenderingContext::LINE_STRIP, 0, coordinates.len() as i32);
+        self.gl.draw_arrays(
+            WebGlRenderingContext::LINE_STRIP,
+            0,
+            coordinates.len() as i32,
+        );
 
         self.gl.disable_vertex_attrib_array(position_loc);
     }
@@ -317,8 +347,10 @@ impl WebGLRenderer {
         let proj_slice = projection.as_slice();
         let view_slice = view.as_slice();
 
-        self.gl.uniform_matrix4fv_with_f32_array(proj_loc.as_ref(), false, proj_slice);
-        self.gl.uniform_matrix4fv_with_f32_array(view_loc.as_ref(), false, view_slice);
+        self.gl
+            .uniform_matrix4fv_with_f32_array(proj_loc.as_ref(), false, proj_slice);
+        self.gl
+            .uniform_matrix4fv_with_f32_array(view_loc.as_ref(), false, view_slice);
     }
 
     // Zoom in/out
@@ -340,7 +372,9 @@ impl WebGLRenderer {
 
         // For latitude, we need to account for Mercator projection
         let center_lat_rad = self.center_lat.to_radians();
-        let center_merc_n = (center_lat_rad / 2.0 + std::f32::consts::PI / 4.0).tan().ln();
+        let center_merc_n = (center_lat_rad / 2.0 + std::f32::consts::PI / 4.0)
+            .tan()
+            .ln();
         let new_merc_n = center_merc_n + world_dy * std::f32::consts::PI;
         self.center_lat = 2.0 * (new_merc_n.exp().atan() - std::f32::consts::PI / 4.0).to_degrees();
 
@@ -392,7 +426,8 @@ fn create_program(
     fragment_source: &str,
 ) -> Result<WebGlProgram, String> {
     let vertex_shader = compile_shader(gl, WebGlRenderingContext::VERTEX_SHADER, vertex_source)?;
-    let fragment_shader = compile_shader(gl, WebGlRenderingContext::FRAGMENT_SHADER, fragment_source)?;
+    let fragment_shader =
+        compile_shader(gl, WebGlRenderingContext::FRAGMENT_SHADER, fragment_source)?;
 
     let program = gl.create_program().ok_or("Failed to create program")?;
 

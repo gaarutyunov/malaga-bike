@@ -1,10 +1,10 @@
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
-mod webgl_renderer;
 mod map_data;
-mod webgl_map_component;
 mod webgl_demo;
+mod webgl_map_component;
+mod webgl_renderer;
 
 use webgl_demo::WebGLDemo;
 

@@ -1,5 +1,5 @@
-use dioxus::prelude::*;
 use crate::webgl_map_component::WebGLMap;
+use dioxus::prelude::*;
 
 // Demo app for WebGL renderer
 #[component]

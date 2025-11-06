@@ -1,11 +1,11 @@
 use dioxus::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlCanvasElement, MouseEvent, WheelEvent};
-use std::rc::Rc;
-use std::cell::RefCell;
 
-use crate::webgl_renderer::WebGLRenderer;
 use crate::map_data::{load_geojson, GeoJSON};
+use crate::webgl_renderer::WebGLRenderer;
 
 #[component]
 pub fn WebGLMap(geojson_url: String) -> Element {
@@ -104,7 +104,11 @@ pub fn WebGLMap(geojson_url: String) -> Element {
         evt.stop_propagation();
 
         if let Some(renderer_rc) = renderer.read().as_ref() {
-            let delta = if evt.delta().strip_units().y > 0.0 { -0.5 } else { 0.5 };
+            let delta = if evt.delta().strip_units().y > 0.0 {
+                -0.5
+            } else {
+                0.5
+            };
             renderer_rc.borrow_mut().set_zoom(delta);
             render_map(renderer_rc.clone(), &geojson_data.read());
         }
