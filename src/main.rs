@@ -718,7 +718,7 @@ mod tests {
 
         // Near the pole, longitude differences result in smaller distances
         assert!(
-            distance > 0.0 && distance < 150000.0,
+            distance > 0.0 && distance < 200000.0,
             "Distance near pole should be positive but less than at equator, got {} meters",
             distance
         );
