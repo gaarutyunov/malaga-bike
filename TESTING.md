@@ -293,6 +293,33 @@ When adding new tests:
 5. **Keep tests focused** - One behavior per test
 6. **Use beforeEach for setup** - Keep tests independent
 
+## Contributing Tests
+
+When contributing to this project, **all PRs must include appropriate test coverage** for new features and bug fixes.
+
+### Test Requirements for PRs
+
+- ✅ New features must include both unit tests and E2E tests
+- ✅ Bug fixes must include regression tests
+- ✅ Tests must cover happy path, edge cases, and error scenarios
+- ✅ All tests must pass before PR approval
+- ✅ Test coverage should not decrease
+
+### For Contributors and AI Reviewers
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for comprehensive guidelines on:
+- Test requirements for PRs
+- Test review process
+- **Claude/AI test review guidelines** - Specific instructions for automated test review
+- Test coverage standards
+- Test documentation requirements
+
+**Important**: If using Claude or other AI assistants for development, ensure they follow the [Claude PR Review Guidelines](CONTRIBUTING.md#claude-pr-review-guidelines) which require:
+- Automatic test review for every PR
+- Identification of test coverage gaps
+- Proposal and implementation of new test cases
+- Comprehensive test documentation
+
 ## Mocking Guidelines
 
 ### DOM Mocking
