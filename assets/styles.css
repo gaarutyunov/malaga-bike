@@ -777,11 +777,11 @@ button.dock-button[data-active="true"]:hover .dock-icon {
 .routing-modal {
     position: fixed !important;
     top: calc(20px + env(safe-area-inset-top, 0px)) !important;
-    bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
     width: 90% !important;
     max-width: 500px !important;
+    max-height: 70vh !important;
     background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
     backdrop-filter: blur(20px) saturate(150%) !important;
     -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
@@ -797,17 +797,27 @@ button.dock-button[data-active="true"]:hover .dock-icon {
         inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
         0px 16px 48px 0px color-mix(in srgb, black 32%, transparent) !important;
     z-index: 1000 !important;
-    animation: scaleIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    pointer-events: auto !important;
 }
 
 .routing-modal.collapsed {
-    top: auto !important;
-    bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
-    height: auto !important;
+    max-height: auto !important;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateX(-50%) translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
 }
 
 .routing-inputs {

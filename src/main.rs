@@ -522,16 +522,6 @@ fn App() -> Element {
 
                 // Routing Modal
                 if show_routing() {
-                    // Modal overlay background
-                    div {
-                        id: "modal-overlay",
-                        onclick: move |_| {
-                            if selected_route_index().is_none() {
-                                show_routing.set(false);
-                                active_button.set(0);
-                            }
-                        },
-                    }
                     div {
                         class: if modal_collapsed() && selected_route_index().is_some() { "routing-modal collapsed" } else { "routing-modal" },
                         onclick: move |evt| {
@@ -541,7 +531,33 @@ fn App() -> Element {
                         // Route inputs section (always visible)
                         div {
                             class: "routing-inputs",
-                            style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0;",
+                            style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0; position: relative;",
+
+                            // Close button
+                            button {
+                                style: "position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: none; background: color-mix(in srgb, white 40%, transparent); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; color: rgba(0,0,0,0.7); transition: all 0.2s;",
+                                onclick: move |_| {
+                                    show_routing.set(false);
+                                    active_button.set(0);
+                                },
+                                onmouseenter: move |evt| {
+                                    if let Some(target) = evt.data().target() {
+                                        let _ = target.dyn_ref::<web_sys::HtmlElement>().map(|el| {
+                                            let _ = el.style().set_property("background", "color-mix(in srgb, white 60%, transparent)");
+                                            let _ = el.style().set_property("transform", "scale(1.1)");
+                                        });
+                                    }
+                                },
+                                onmouseleave: move |evt| {
+                                    if let Some(target) = evt.data().target() {
+                                        let _ = target.dyn_ref::<web_sys::HtmlElement>().map(|el| {
+                                            let _ = el.style().set_property("background", "color-mix(in srgb, white 40%, transparent)");
+                                            let _ = el.style().set_property("transform", "scale(1)");
+                                        });
+                                    }
+                                },
+                                "×"
+                            }
 
                             // From input
                             div {
