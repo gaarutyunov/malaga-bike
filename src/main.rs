@@ -555,12 +555,12 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
         }
     }
 
-    // Merge lanes with the same name
+    // Merge lanes with the same street name (descripción)
     let mut merged_lanes: HashMap<String, BikeLane> = HashMap::new();
 
     for lane in lanes {
         merged_lanes
-            .entry(lane.name.clone())
+            .entry(lane.street_name.clone())
             .and_modify(|existing| {
                 // Add the length to the existing lane
                 existing.length_meters += lane.length_meters;
@@ -568,9 +568,9 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
             .or_insert(lane);
     }
 
-    // Convert HashMap back to Vec and sort by name
+    // Convert HashMap back to Vec and sort by street name
     let mut result: Vec<BikeLane> = merged_lanes.into_values().collect();
-    result.sort_by(|a, b| a.name.cmp(&b.name));
+    result.sort_by(|a, b| a.street_name.cmp(&b.street_name));
 
     Ok(result)
 }
