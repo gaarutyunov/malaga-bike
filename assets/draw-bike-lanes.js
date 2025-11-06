@@ -2267,6 +2267,17 @@
         window.dispatchEvent(event);
     };
 
+    // Helper function to extract coordinates from GeoJSON geometry
+    function extractCoordinates(geometry) {
+        if (geometry.type === 'LineString') {
+            return geometry.coordinates;
+        } else if (geometry.type === 'MultiLineString') {
+            // Flatten array of arrays into single array of coordinates
+            return geometry.coordinates.flat();
+        }
+        return [];
+    }
+
     // Display a specific route on the map
     window.displayRouteOnMap = function(routeIndex) {
         console.log('Displaying route', routeIndex);
