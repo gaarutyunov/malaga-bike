@@ -2172,4 +2172,337 @@
         return totalDistance;
     }
 
+    // Store calculated routes globally
+    window.calculatedRoutes = [];
+
+    // Routing modal state
+    window.routingModalOpen = false;
+
+    // Calculate routes for the routing modal
+    window.calculateRoutesForModal = function(from, to) {
+        console.log('Calculating routes from', from, 'to', to);
+
+        const map = window.malagaBikeMap;
+        if (!map) {
+            console.error('Map not initialized');
+            return;
+        }
+
+        const data = window.malagaBikeLanesData;
+        if (!data || !data.features) {
+            console.error('Bike lanes data not loaded');
+            return;
+        }
+
+        const start = { lng: from.lng, lat: from.lat };
+        const end = { lng: to.lng, lat: to.lat };
+
+        // Find nearest bike lanes to start and end
+        const startLaneInfo = findNearestLane(start, data);
+        const endLaneInfo = findNearestLane(end, data);
+
+        if (!startLaneInfo || !endLaneInfo) {
+            console.error('Unable to find route through bike lanes');
+            return;
+        }
+
+        console.log('Start lane:', startLaneInfo.feature.properties.DESCRIPCION);
+        console.log('End lane:', endLaneInfo.feature.properties.DESCRIPCION);
+
+        // Find the shortest route
+        const routeLanes = findRouteLanes(startLaneInfo, endLaneInfo, data);
+
+        if (!routeLanes || routeLanes.length === 0) {
+            console.error('No route found');
+            return;
+        }
+
+        // Calculate total distance
+        let totalDistance = 0;
+
+        // Add distance from start to first lane
+        const startLanePoint = findNearestPointOnLane(start, startLaneInfo.feature);
+        totalDistance += calculateDistance(start, startLanePoint);
+
+        // Add distance for all lanes
+        for (const laneInfo of routeLanes) {
+            const laneLength = calculateGeometryLength(laneInfo.feature.geometry);
+            totalDistance += laneLength;
+        }
+
+        // Add distance from last lane to end
+        const endLanePoint = findNearestPointOnLane(end, endLaneInfo.feature);
+        totalDistance += calculateDistance(endLanePoint, end);
+
+        // Calculate estimated duration (assuming average bike speed of 15 km/h)
+        const durationMinutes = (totalDistance / 1000) / 15 * 60;
+
+        // Store the route
+        window.calculatedRoutes = [{
+            distance: totalDistance,
+            duration_minutes: durationMinutes,
+            lanes: routeLanes,
+            startPoint: start,
+            endPoint: end,
+            startLanePoint: startLanePoint,
+            endLanePoint: endLanePoint
+        }];
+
+        console.log('Route calculated:', {
+            distance: totalDistance.toFixed(2) + 'm',
+            duration: durationMinutes.toFixed(1) + 'min',
+            lanes: routeLanes.length
+        });
+
+        // Notify Rust/Dioxus about the calculated routes
+        // We'll use a custom event to pass the data back
+        const event = new CustomEvent('routesCalculated', {
+            detail: {
+                routes: [{
+                    distance: totalDistance,
+                    duration_minutes: durationMinutes
+                }]
+            }
+        });
+        window.dispatchEvent(event);
+    };
+
+    // Display a specific route on the map
+    window.displayRouteOnMap = function(routeIndex) {
+        console.log('Displaying route', routeIndex);
+
+        const map = window.malagaBikeMap;
+        if (!map) {
+            console.error('Map not initialized');
+            return;
+        }
+
+        const route = window.calculatedRoutes[routeIndex];
+        if (!route) {
+            console.error('Route not found');
+            return;
+        }
+
+        // Remove existing route layers
+        if (map.getLayer('bike-route-connection-glow')) {
+            map.removeLayer('bike-route-connection-glow');
+        }
+        if (map.getLayer('bike-route-connection')) {
+            map.removeLayer('bike-route-connection');
+        }
+        if (map.getLayer('bike-route-highlight-glow')) {
+            map.removeLayer('bike-route-highlight-glow');
+        }
+        if (map.getLayer('bike-route-highlight')) {
+            map.removeLayer('bike-route-highlight');
+        }
+        if (map.getSource('bike-route-connection')) {
+            map.removeSource('bike-route-connection');
+        }
+        if (map.getSource('bike-route')) {
+            map.removeSource('bike-route');
+        }
+
+        // Create GeoJSON with route lanes
+        const routeFeatures = route.lanes.map(lane => lane.feature);
+        const routeData = {
+            type: 'FeatureCollection',
+            features: routeFeatures
+        };
+
+        // Create connection lines
+        const connectionData = {
+            type: 'FeatureCollection',
+            features: [
+                {
+                    type: 'Feature',
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: [
+                            [route.startPoint.lng, route.startPoint.lat],
+                            [route.startLanePoint.lng, route.startLanePoint.lat]
+                        ]
+                    }
+                },
+                {
+                    type: 'Feature',
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: [
+                            [route.endLanePoint.lng, route.endLanePoint.lat],
+                            [route.endPoint.lng, route.endPoint.lat]
+                        ]
+                    }
+                }
+            ]
+        };
+
+        // Add route layers with glow effect
+        map.addSource('bike-route', {
+            type: 'geojson',
+            data: routeData
+        });
+
+        // Add glow layer
+        map.addLayer({
+            id: 'bike-route-highlight-glow',
+            type: 'line',
+            source: 'bike-route',
+            layout: {
+                'line-join': 'round',
+                'line-cap': 'round'
+            },
+            paint: {
+                'line-color': '#3b82f6',
+                'line-width': 12,
+                'line-blur': 8,
+                'line-opacity': 0.4
+            }
+        });
+
+        // Add main route layer
+        map.addLayer({
+            id: 'bike-route-highlight',
+            type: 'line',
+            source: 'bike-route',
+            layout: {
+                'line-join': 'round',
+                'line-cap': 'round'
+            },
+            paint: {
+                'line-color': '#3b82f6',
+                'line-width': 6,
+                'line-opacity': 0.8
+            }
+        });
+
+        // Add connection lines
+        map.addSource('bike-route-connection', {
+            type: 'geojson',
+            data: connectionData
+        });
+
+        // Add connection glow layer
+        map.addLayer({
+            id: 'bike-route-connection-glow',
+            type: 'line',
+            source: 'bike-route-connection',
+            layout: {
+                'line-join': 'round',
+                'line-cap': 'round'
+            },
+            paint: {
+                'line-color': '#6366f1',
+                'line-width': 10,
+                'line-blur': 6,
+                'line-opacity': 0.3,
+                'line-dasharray': [2, 2]
+            }
+        });
+
+        // Add connection lines
+        map.addLayer({
+            id: 'bike-route-connection',
+            type: 'line',
+            source: 'bike-route-connection',
+            layout: {
+                'line-join': 'round',
+                'line-cap': 'round'
+            },
+            paint: {
+                'line-color': '#6366f1',
+                'line-width': 4,
+                'line-opacity': 0.6,
+                'line-dasharray': [2, 2]
+            }
+        });
+
+        // Fit map to route bounds
+        const coordinates = [];
+        coordinates.push([route.startPoint.lng, route.startPoint.lat]);
+        coordinates.push([route.endPoint.lng, route.endPoint.lat]);
+
+        for (const laneInfo of route.lanes) {
+            const coords = extractCoordinates(laneInfo.feature.geometry);
+            coordinates.push(...coords);
+        }
+
+        const bounds = coordinates.reduce((bounds, coord) => {
+            return bounds.extend(coord);
+        }, new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+
+        map.fitBounds(bounds, {
+            padding: { top: 100, bottom: 200, left: 50, right: 50 },
+            duration: 1000
+        });
+
+        console.log('Route displayed on map');
+    };
+
+    // Clear route from map
+    window.clearRouteFromMap = function() {
+        const map = window.malagaBikeMap;
+        if (!map) {
+            return;
+        }
+
+        // Remove all route layers
+        if (map.getLayer('bike-route-connection-glow')) {
+            map.removeLayer('bike-route-connection-glow');
+        }
+        if (map.getLayer('bike-route-connection')) {
+            map.removeLayer('bike-route-connection');
+        }
+        if (map.getLayer('bike-route-highlight-glow')) {
+            map.removeLayer('bike-route-highlight-glow');
+        }
+        if (map.getLayer('bike-route-highlight')) {
+            map.removeLayer('bike-route-highlight');
+        }
+        if (map.getSource('bike-route-connection')) {
+            map.removeSource('bike-route-connection');
+        }
+        if (map.getSource('bike-route')) {
+            map.removeSource('bike-route');
+        }
+
+        // Clear calculated routes
+        window.calculatedRoutes = [];
+
+        console.log('Route cleared from map');
+    };
+
+    // Enable/disable routing mode (map clicks set destination)
+    window.setRoutingMode = function(enabled) {
+        window.routingModalOpen = enabled;
+        console.log('Routing mode:', enabled ? 'enabled' : 'disabled');
+    };
+
+    // Add map click handler for setting routing destination
+    window.setupRoutingMapClick = function() {
+        const map = window.malagaBikeMap;
+        if (!map) {
+            console.error('Map not initialized');
+            return;
+        }
+
+        map.on('click', function(e) {
+            if (window.routingModalOpen) {
+                const lngLat = e.lngLat;
+                console.log('Map clicked for routing:', lngLat);
+
+                // Dispatch event to Rust with the clicked location
+                const event = new CustomEvent('mapClickedForRouting', {
+                    detail: {
+                        lng: lngLat.lng,
+                        lat: lngLat.lat
+                    }
+                });
+                window.dispatchEvent(event);
+            }
+        });
+
+        console.log('Routing map click handler set up');
+    };
+
 })();
