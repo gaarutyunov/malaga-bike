@@ -180,15 +180,17 @@ fn App() -> Element {
                     if let Ok(routes_array) = routes_val.dyn_into::<js_sys::Array>() {
                         let mut routes = Vec::new();
                         for i in 0..routes_array.length() {
-                            if let Ok(route_obj) = routes_array.get(i).dyn_into::<js_sys::Object>() {
+                            if let Ok(route_obj) = routes_array.get(i).dyn_into::<js_sys::Object>()
+                            {
                                 let distance = js_sys::Reflect::get(&route_obj, &"distance".into())
                                     .ok()
                                     .and_then(|v| v.as_f64())
                                     .unwrap_or(0.0);
-                                let duration = js_sys::Reflect::get(&route_obj, &"duration_minutes".into())
-                                    .ok()
-                                    .and_then(|v| v.as_f64())
-                                    .unwrap_or(0.0);
+                                let duration =
+                                    js_sys::Reflect::get(&route_obj, &"duration_minutes".into())
+                                        .ok()
+                                        .and_then(|v| v.as_f64())
+                                        .unwrap_or(0.0);
 
                                 routes.push(RouteInfo {
                                     distance,
@@ -1050,7 +1052,11 @@ fn web_calculate_routes(from: RoutingLocation, to: RoutingLocation) {
         let from_obj = js_sys::Object::new();
         let _ = js_sys::Reflect::set(&from_obj, &"lat".into(), &JsValue::from_f64(from.lat));
         let _ = js_sys::Reflect::set(&from_obj, &"lng".into(), &JsValue::from_f64(from.lng));
-        let _ = js_sys::Reflect::set(&from_obj, &"address".into(), &JsValue::from_str(&from.address));
+        let _ = js_sys::Reflect::set(
+            &from_obj,
+            &"address".into(),
+            &JsValue::from_str(&from.address),
+        );
 
         // Create to location object
         let to_obj = js_sys::Object::new();
