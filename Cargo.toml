@@ -34,8 +34,6 @@ web-sys = { version = "0.3", features = [
     "WheelEvent",
     "EventTarget",
 ] }
-osm-geo-mapper = "0.3"
-geo = "0.28"
 nalgebra = "0.33"
 
 # Desktop/mobile support will be added when Dioxus has stable desktop/mobile releases

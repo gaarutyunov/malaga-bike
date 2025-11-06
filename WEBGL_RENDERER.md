@@ -2,7 +2,9 @@
 
 ## Overview
 
-This implementation provides a **pure Rust WebGL-based map renderer** with minimal design for displaying OpenStreetMap and GeoJSON data. The renderer is built entirely in Rust, compiles to WebAssembly, and runs in the browser without relying on JavaScript libraries like MapLibre GL.
+This implementation provides a **pure Rust WebGL-based map renderer** with minimal design for displaying GeoJSON data. The renderer is built entirely in Rust, compiles to WebAssembly, and runs in the browser without relying on JavaScript libraries like MapLibre GL.
+
+**Note**: OSM data support via `osm-geo-mapper` library is not included because it's designed for terminal applications and doesn't support WebAssembly targets. OSM data can be converted to GeoJSON server-side or using web-compatible libraries.
 
 ## Architecture
 
@@ -179,8 +181,6 @@ web-sys = { version = "0.3", features = [
 ] }
 wasm-bindgen = "0.2"
 nalgebra = "0.33"
-geo = "0.28"
-osm-geo-mapper = "0.3"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 gloo-net = "0.6"
@@ -202,7 +202,7 @@ gloo-net = "0.6"
 
 Potential improvements:
 
-1. **OSM Data Support**: Direct OSM/PBF file parsing using `osm-geo-mapper`
+1. **OSM Data Support**: Convert OSM/PBF files to GeoJSON server-side or use web-compatible OSM parsing libraries
 2. **Vector Tile Rendering**: MVT (Mapbox Vector Tiles) support
 3. **Polygon Fill**: Fill rendering for areas
 4. **Labels**: Text rendering for feature names
