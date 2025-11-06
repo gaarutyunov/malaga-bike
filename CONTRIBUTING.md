@@ -7,6 +7,7 @@ Thank you for contributing! This guide will help you understand how to contribut
 - [Code of Conduct](#code-of-conduct)
 - [Getting Started](#getting-started)
 - [Development Workflow](#development-workflow)
+- [Code Quality Requirements](#code-quality-requirements)
 - [Test Requirements](#test-requirements)
 - [Pull Request Process](#pull-request-process)
 - [Claude PR Review Guidelines](#claude-pr-review-guidelines)
@@ -19,7 +20,17 @@ Be respectful, inclusive, and professional in all interactions.
 
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/your-username/malaga-bike.git`
-3. Install dependencies:
+3. **Set up Git hooks** (HIGHLY RECOMMENDED):
+   ```bash
+   # Configure Git to use the .githooks directory
+   git config core.hooksPath .githooks
+
+   # Verify the hook is executable
+   chmod +x .githooks/pre-commit
+   ```
+   This enables automatic code quality checks before each commit.
+
+4. Install dependencies:
    ```bash
    # Install Rust dependencies
    cargo build
@@ -31,15 +42,170 @@ Be respectful, inclusive, and professional in all interactions.
    cd playwright-tests && npm install && npx playwright install --with-deps
    ```
 
+### Why Set Up Git Hooks?
+
+The pre-commit hook automatically runs code quality checks before each commit:
+- ✅ Formats Rust code with `cargo fmt`
+- ✅ Runs Clippy lints
+- ✅ Verifies the project builds
+- ✅ Runs JavaScript unit tests
+
+This catches issues early and ensures your commits meet project standards. See [.githooks/README.md](.githooks/README.md) for more details.
+
 ## Development Workflow
 
 1. Create a feature branch: `git checkout -b feature/your-feature-name`
 2. Make your changes
 3. **Write tests for new functionality** (see [Test Requirements](#test-requirements))
-4. Run all tests locally
-5. Commit your changes
-6. Push to your fork
-7. Open a Pull Request
+4. **Run code quality checks** (see [Code Quality Requirements](#code-quality-requirements))
+5. Run all tests locally
+6. Commit your changes
+7. Push to your fork
+8. Open a Pull Request
+
+### Before Every Commit
+
+**MANDATORY**: Run these checks before committing:
+
+```bash
+# Format Rust code
+cargo fmt
+
+# Run Clippy (Rust linter)
+cargo clippy -- -D warnings
+
+# Run JavaScript tests
+npm test
+
+# Run E2E tests
+cd playwright-tests && npx playwright test
+```
+
+**All checks must pass** before pushing your changes.
+
+## Code Quality Requirements
+
+### Rust Code Quality
+
+All Rust code **MUST** pass the following checks before being pushed:
+
+#### 1. Code Formatting (`cargo fmt`)
+
+**MANDATORY**: All Rust code must be formatted using `rustfmt`.
+
+```bash
+# Check if code is formatted (CI will run this)
+cargo fmt -- --check
+
+# Format code automatically
+cargo fmt
+```
+
+**Why?**: Consistent formatting improves readability and reduces merge conflicts.
+
+#### 2. Clippy Lints (`cargo clippy`)
+
+**MANDATORY**: All Rust code must pass Clippy with no warnings.
+
+```bash
+# Run Clippy with warnings as errors
+cargo clippy -- -D warnings
+
+# Run Clippy on all targets
+cargo clippy --all-targets --all-features -- -D warnings
+```
+
+**Required**: Fix all Clippy warnings before pushing. Clippy catches:
+- Common mistakes and bugs
+- Performance issues
+- Non-idiomatic code
+- Potential panics
+
+**Common Clippy Categories**:
+- `clippy::all` - All default lints (enabled)
+- `clippy::correctness` - Code correctness issues (deny)
+- `clippy::perf` - Performance issues
+- `clippy::style` - Style issues
+- `clippy::pedantic` - Extra pedantic lints (optional)
+
+#### 3. Build Verification
+
+Ensure the project builds without errors:
+
+```bash
+# Build for development
+cargo build
+
+# Build for WASM target (required for this project)
+cargo build --target wasm32-unknown-unknown
+
+# Build with all features
+cargo build --all-features
+```
+
+### JavaScript Code Quality
+
+While we don't currently enforce ESLint, ensure your JavaScript code:
+- Follows existing code style
+- Passes all Jest tests
+- Has no console errors or warnings
+
+### Pre-Push Checklist
+
+**MANDATORY** - Run before every `git push`:
+
+```bash
+# 1. Format Rust code
+cargo fmt
+
+# 2. Check formatting (verify)
+cargo fmt -- --check
+
+# 3. Run Clippy
+cargo clippy --all-targets --all-features -- -D warnings
+
+# 4. Build project
+cargo build
+
+# 5. Run JavaScript tests
+npm test
+
+# 6. Run E2E tests (optional but recommended)
+cd playwright-tests && npx playwright test
+```
+
+### Setting Up Pre-Commit Hooks (Recommended)
+
+Automate these checks using Git hooks. We provide a pre-commit hook in `.githooks/pre-commit`.
+
+**To enable the pre-commit hook:**
+
+```bash
+# Configure Git to use the .githooks directory
+git config core.hooksPath .githooks
+
+# Verify the hook is executable
+chmod +x .githooks/pre-commit
+```
+
+**What the hook does:**
+- ✅ Checks Rust code formatting (`cargo fmt -- --check`)
+- ✅ Runs Clippy lints (`cargo clippy -- -D warnings`)
+- ✅ Verifies project builds (`cargo build`)
+- ✅ Runs JavaScript unit tests (`npm test`)
+
+See [.githooks/README.md](.githooks/README.md) for more details and customization options.
+
+### CI/CD Enforcement
+
+The CI pipeline will automatically enforce these requirements:
+- ✅ `cargo fmt -- --check` - Verify formatting
+- ✅ `cargo clippy -- -D warnings` - No warnings allowed
+- ✅ `cargo build` - Project must build
+- ✅ `npm test` - All JavaScript tests must pass
+- ✅ Playwright tests - E2E tests must pass
+
+**PRs will not be merged if any of these checks fail.**
 
 ## Test Requirements
 
@@ -99,12 +265,15 @@ See [TESTING.md](TESTING.md) for detailed testing documentation.
 
 ### Before Submitting
 
-1. ✅ **Review your own code** - Check for obvious issues
-2. ✅ **Run all tests locally** - Ensure they pass
-3. ✅ **Add/update tests** - For any new functionality or bug fixes
-4. ✅ **Update documentation** - README, TESTING.md, or inline comments as needed
-5. ✅ **Check test coverage** - Run `npm run test:coverage` and ensure adequate coverage
-6. ✅ **Review test cases** - Ensure tests are comprehensive and meaningful
+1. ✅ **Run `cargo fmt`** - Format all Rust code
+2. ✅ **Run `cargo clippy`** - Fix all Clippy warnings (`cargo clippy -- -D warnings`)
+3. ✅ **Run `cargo build`** - Ensure project builds successfully
+4. ✅ **Review your own code** - Check for obvious issues
+5. ✅ **Run all tests locally** - Ensure they pass (both npm test and Playwright)
+6. ✅ **Add/update tests** - For any new functionality or bug fixes
+7. ✅ **Update documentation** - README, TESTING.md, or inline comments as needed
+8. ✅ **Check test coverage** - Run `npm run test:coverage` and ensure adequate coverage
+9. ✅ **Review test cases** - Ensure tests are comprehensive and meaningful
 
 ### PR Description
 

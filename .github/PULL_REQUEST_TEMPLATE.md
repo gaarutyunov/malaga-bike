@@ -67,6 +67,28 @@ Lines: XX%
 <!-- Explain why the added tests adequately cover the changes -->
 
 
+## Code Quality Checks
+
+**MANDATORY**: All code quality checks must pass before PR approval.
+
+### Rust Code Quality
+
+- [ ] Ran `cargo fmt` and code is formatted
+- [ ] Ran `cargo clippy -- -D warnings` and all warnings are fixed
+- [ ] Ran `cargo build` and project builds successfully
+- [ ] Ran `cargo build --target wasm32-unknown-unknown` for WASM target
+
+### JavaScript Code Quality
+
+- [ ] Code follows existing style conventions
+- [ ] No console errors or warnings
+- [ ] All ESLint/linting issues resolved (if applicable)
+
+**Clippy Output** (if applicable):
+```
+<!-- Paste cargo clippy output or confirm "No warnings" -->
+```
+
 ## How to Test
 
 <!-- Provide steps for reviewers to test the changes -->
@@ -100,20 +122,37 @@ If there are breaking changes:
 
 ## Checklist
 
+### Code Quality
+- [ ] Ran `cargo fmt` and all Rust code is formatted
+- [ ] Ran `cargo clippy -- -D warnings` and fixed all warnings
+- [ ] Ran `cargo build` and project builds successfully
 - [ ] My code follows the project's coding standards
+
+### Code Review
 - [ ] I have performed a self-review of my code
 - [ ] I have commented my code, particularly in hard-to-understand areas
 - [ ] I have made corresponding changes to the documentation
 - [ ] My changes generate no new warnings
+
+### Testing
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] New and existing unit tests pass locally with my changes
 - [ ] New and existing E2E tests pass locally with my changes
+
+### Dependencies
 - [ ] Any dependent changes have been merged and published
 
 ## For Claude / AI Reviewers
 
-**Automated Test Review Required**: If this PR was created or reviewed by Claude (or another AI assistant), ensure the following has been completed:
+**Automated Review Required**: If this PR was created or reviewed by Claude (or another AI assistant), ensure the following has been completed:
 
+### Code Quality Review
+- [ ] Ran `cargo fmt` on all Rust code
+- [ ] Ran `cargo clippy -- -D warnings` and fixed all warnings
+- [ ] Verified `cargo build` succeeds
+- [ ] Confirmed no new compiler warnings or errors
+
+### Test Review
 - [ ] Analyzed all code changes and identified modified functions/components
 - [ ] Reviewed existing test coverage for modified code
 - [ ] Identified gaps in test coverage
