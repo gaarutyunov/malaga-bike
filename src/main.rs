@@ -92,6 +92,7 @@ fn App() -> Element {
     let bike_lanes = use_signal(Vec::<BikeLane>::new);
     let user_location = use_signal(|| None::<LatLng>);
     let loading = use_signal(|| true);
+    let map_load_timeout = use_signal(|| false);
     let error_msg = use_signal(|| None::<String>);
     let mut show_list = use_signal(|| false);
     let mut show_search = use_signal(|| false);
@@ -105,7 +106,14 @@ fn App() -> Element {
         web_setup_asset_paths();
 
         spawn(async move {
-            web_init_map(bike_lanes, loading, error_msg, user_location).await;
+            web_init_map(
+                bike_lanes,
+                loading,
+                map_load_timeout,
+                error_msg,
+                user_location,
+            )
+            .await;
         });
     });
 
@@ -148,9 +156,37 @@ fn App() -> Element {
             if loading() {
                 div {
                     id: "loading-indicator",
-                    class: "loading-state",
-                    style: "width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;",
-                    "Loading bike lanes data..."
+                    class: "loading-container",
+                    style: "width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;",
+
+                    // Spinner
+                    div {
+                        class: "loading-spinner"
+                    }
+
+                    // Loading text
+                    div {
+                        class: "loading-text",
+                        if map_load_timeout() {
+                            "Map is taking longer than expected..."
+                        } else {
+                            "Loading bike lanes data..."
+                        }
+                    }
+
+                    // Reload button (only shown after timeout)
+                    if map_load_timeout() {
+                        button {
+                            class: "reload-button",
+                            onclick: move |_| {
+                                // Reload the page
+                                if let Some(window) = web_sys::window() {
+                                    let _ = window.location().reload();
+                                }
+                            },
+                            "Reload Map"
+                        }
+                    }
                 }
             } else {
                 // Map container (MapLibre will be initialized here via JavaScript)
@@ -399,11 +435,21 @@ fn web_setup_asset_paths() {
 async fn web_init_map(
     mut bike_lanes: Signal<Vec<BikeLane>>,
     mut loading: Signal<bool>,
+    mut map_load_timeout: Signal<bool>,
     mut error_msg: Signal<Option<String>>,
     user_location: Signal<Option<LatLng>>,
 ) {
     use gloo_timers::future::TimeoutFuture;
     use js_sys;
+
+    // Start a timeout task that will trigger after 3 seconds
+    spawn(async move {
+        TimeoutFuture::new(3000).await;
+        // If still loading after 3 seconds, set timeout flag
+        if loading() {
+            map_load_timeout.set(true);
+        }
+    });
 
     // Fetch bike lanes data first
     match web_fetch_bike_lanes().await {
