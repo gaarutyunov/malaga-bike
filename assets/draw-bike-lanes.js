@@ -284,6 +284,8 @@
                     console.log('User dragged map, disabling auto-follow');
                     window.malagaBikeLocationFollowEnabled = false;
                     window.malagaBikeLocationFocused = false;
+                    // Clear previous location to reset bearing calculation
+                    window.malagaBikePreviousLocation = null;
                     // Reset location button appearance
                     const icon = window.malagaBikeLocationIcon;
                     if (icon) {
@@ -1105,13 +1107,36 @@
         // Auto-follow user location if enabled
         if (window.malagaBikeLocationFollowEnabled) {
             console.log('Auto-following user location');
-            // Smoothly pan to the new location
+
+            // Calculate bearing if we have a previous location
+            let bearing = map.getBearing(); // Keep current bearing by default
+            if (window.malagaBikePreviousLocation && previousLocation) {
+                const newBearing = window.calculateBearing(previousLocation, { lat, lng });
+
+                // Only update bearing if we've moved significantly (more than 5 meters)
+                // This prevents jittery rotation from GPS noise
+                const distanceMoved = calculateDistance(
+                    [previousLocation.lng, previousLocation.lat],
+                    [lng, lat]
+                );
+
+                if (distanceMoved > 5) {
+                    bearing = newBearing;
+                    console.log('Calculated bearing:', bearing.toFixed(1) + '°', 'Distance moved:', distanceMoved.toFixed(1) + 'm');
+                }
+            }
+
+            // Smoothly pan to the new location and rotate to follow direction
             map.easeTo({
                 center: [lng, lat],
+                bearing: bearing,
                 duration: 1000,
                 essential: true
             });
         }
+
+        // Store current location as previous for next update
+        window.malagaBikePreviousLocation = { lat, lng };
 
         // Recalculate route if destination exists and user has moved
         if (window.malagaDestinationMarker && previousLocation) {
@@ -1134,10 +1159,35 @@
         window.malagaBikeUserLocation = null;
     }
 
+    // Global variable to store previous user location for bearing calculation
+    if (!window.malagaBikePreviousLocation) {
+        window.malagaBikePreviousLocation = null;
+    }
+
     // Global flag to enable/disable auto-follow of user location
     if (typeof window.malagaBikeLocationFollowEnabled === 'undefined') {
         window.malagaBikeLocationFollowEnabled = false;
     }
+
+    // Function to calculate bearing between two GPS coordinates
+    // Returns bearing in degrees (0-360) where 0 is north, 90 is east, 180 is south, 270 is west
+    window.calculateBearing = function(from, to) {
+        const fromLat = from.lat * Math.PI / 180;
+        const fromLng = from.lng * Math.PI / 180;
+        const toLat = to.lat * Math.PI / 180;
+        const toLng = to.lng * Math.PI / 180;
+
+        const dLng = toLng - fromLng;
+
+        const y = Math.sin(dLng) * Math.cos(toLat);
+        const x = Math.cos(fromLat) * Math.sin(toLat) -
+                  Math.sin(fromLat) * Math.cos(toLat) * Math.cos(dLng);
+
+        const bearing = Math.atan2(y, x) * 180 / Math.PI;
+
+        // Normalize to 0-360
+        return (bearing + 360) % 360;
+    };
 
     // Function to focus on user's current location
     window.focusOnUserLocation = function() {
@@ -1224,6 +1274,9 @@
             // Disable auto-follow mode
             window.malagaBikeLocationFollowEnabled = false;
             console.log('Location follow mode disabled');
+
+            // Clear previous location to reset bearing calculation
+            window.malagaBikePreviousLocation = null;
 
             // Reset state and button icon
             window.malagaBikeLocationFocused = false;
