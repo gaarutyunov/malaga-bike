@@ -12,6 +12,7 @@ const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
+const ICON_PLAY: Asset = asset!("/assets/play.svg");
 
 // Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
 const ICON_PLUS: Asset = asset!("/assets/plus.svg");
@@ -62,6 +63,21 @@ struct BikeLane {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+struct RouteInfo {
+    distance: f64,
+    duration_minutes: f64,
+    #[serde(skip)]
+    lanes: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+struct RoutingLocation {
+    address: String,
+    lat: f64,
+    lng: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct GeoJsonFeatureCollection {
     #[serde(rename = "type")]
     type_: String,
@@ -97,8 +113,19 @@ fn App() -> Element {
     let mut show_list = use_signal(|| false);
     let mut show_search = use_signal(|| false);
     let mut search_query = use_signal(String::new);
-    let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 or 2)
+    let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 = nav, 2 = routing, 3 = play/erase)
     let mut previous_button = use_signal(|| 0); // Track previous button for animations
+
+    // Routing modal state
+    let mut show_routing = use_signal(|| false);
+    let mut routing_from = use_signal(|| None::<RoutingLocation>);
+    let mut routing_to = use_signal(|| None::<RoutingLocation>);
+    let mut routing_from_query = use_signal(String::new);
+    let mut routing_to_query = use_signal(String::new);
+    let mut calculated_routes = use_signal(Vec::<RouteInfo>::new);
+    let mut selected_route_index = use_signal(|| None::<usize>);
+    let mut modal_collapsed = use_signal(|| false);
+    let mut is_navigating = use_signal(|| false);
 
     // Initialize map and load bike lanes
     use_effect(move || {
@@ -122,6 +149,108 @@ fn App() -> Element {
         if let Some(loc) = user_location() {
             web_update_user_marker(loc);
         }
+    });
+
+    // Set default "from" location to current location
+    use_effect(move || {
+        if let Some(loc) = user_location() {
+            if routing_from().is_none() && show_routing() {
+                routing_from.set(Some(RoutingLocation {
+                    address: "Current Location".to_string(),
+                    lat: loc.lat,
+                    lng: loc.lng,
+                }));
+            }
+        }
+    });
+
+    // Listen for routes calculated event
+    use_effect(move || {
+        use wasm_bindgen::prelude::*;
+        use wasm_bindgen::JsCast;
+
+        let window = web_sys::window().expect("no global window exists");
+
+        let callback = Closure::wrap(Box::new(move |event: web_sys::Event| {
+            let custom_event = event.dyn_ref::<web_sys::CustomEvent>().unwrap();
+            let detail = custom_event.detail();
+
+            if let Ok(detail_obj) = detail.dyn_into::<js_sys::Object>() {
+                if let Ok(routes_val) = js_sys::Reflect::get(&detail_obj, &"routes".into()) {
+                    if let Ok(routes_array) = routes_val.dyn_into::<js_sys::Array>() {
+                        let mut routes = Vec::new();
+                        for i in 0..routes_array.length() {
+                            if let Ok(route_obj) = routes_array.get(i).dyn_into::<js_sys::Object>() {
+                                let distance = js_sys::Reflect::get(&route_obj, &"distance".into())
+                                    .ok()
+                                    .and_then(|v| v.as_f64())
+                                    .unwrap_or(0.0);
+                                let duration = js_sys::Reflect::get(&route_obj, &"duration_minutes".into())
+                                    .ok()
+                                    .and_then(|v| v.as_f64())
+                                    .unwrap_or(0.0);
+
+                                routes.push(RouteInfo {
+                                    distance,
+                                    duration_minutes: duration,
+                                    lanes: Vec::new(),
+                                });
+                            }
+                        }
+                        calculated_routes.set(routes);
+                    }
+                }
+            }
+        }) as Box<dyn FnMut(_)>);
+
+        let _ = window.add_event_listener_with_callback(
+            "routesCalculated",
+            callback.as_ref().unchecked_ref(),
+        );
+
+        callback.forget();
+    });
+
+    // Listen for map clicks when routing modal is open
+    use_effect(move || {
+        use wasm_bindgen::prelude::*;
+        use wasm_bindgen::JsCast;
+
+        let window = web_sys::window().expect("no global window exists");
+
+        let callback = Closure::wrap(Box::new(move |event: web_sys::Event| {
+            let custom_event = event.dyn_ref::<web_sys::CustomEvent>().unwrap();
+            let detail = custom_event.detail();
+
+            if let Ok(detail_obj) = detail.dyn_into::<js_sys::Object>() {
+                let lat = js_sys::Reflect::get(&detail_obj, &"lat".into())
+                    .ok()
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0);
+                let lng = js_sys::Reflect::get(&detail_obj, &"lng".into())
+                    .ok()
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0);
+
+                routing_to.set(Some(RoutingLocation {
+                    address: format!("{:.4}, {:.4}", lat, lng),
+                    lat,
+                    lng,
+                }));
+            }
+        }) as Box<dyn FnMut(_)>);
+
+        let _ = window.add_event_listener_with_callback(
+            "mapClickedForRouting",
+            callback.as_ref().unchecked_ref(),
+        );
+
+        callback.forget();
+    });
+
+    // Update routing mode when modal opens/closes
+    use_effect(move || {
+        web_set_routing_mode(show_routing());
     });
 
     // Handle search query changes
@@ -224,12 +353,51 @@ fn App() -> Element {
                             previous_button.set(active_button());
                             active_button.set(2);
                             show_search.set(false);
-                            show_list.set(!show_list());
+                            show_list.set(false);
+                            show_routing.set(!show_routing());
+                            if show_routing() {
+                                modal_collapsed.set(false);
+                                // Set from location to current location if available
+                                if let Some(loc) = user_location() {
+                                    routing_from.set(Some(RoutingLocation {
+                                        address: "Current Location".to_string(),
+                                        lat: loc.lat,
+                                        lng: loc.lng,
+                                    }));
+                                }
+                            }
                         },
                         img {
                             src: ICON_ROUTE,
                             alt: "Routes",
                             class: "dock-icon",
+                        }
+                    }
+
+                    // Erase button (shown when route is selected)
+                    if selected_route_index().is_some() {
+                        button {
+                            id: "erase-button",
+                            class: "dock-button",
+                            onclick: move |_| {
+                                // Clear route
+                                selected_route_index.set(None);
+                                calculated_routes.set(Vec::new());
+                                routing_from.set(None);
+                                routing_to.set(None);
+                                routing_from_query.set(String::new());
+                                routing_to_query.set(String::new());
+                                modal_collapsed.set(false);
+                                show_routing.set(false);
+                                active_button.set(0);
+                                // Clear route from map
+                                web_clear_route();
+                            },
+                            img {
+                                src: ICON_ERASER,
+                                alt: "Clear Route",
+                                class: "dock-icon",
+                            }
                         }
                     }
                 }
@@ -346,6 +514,189 @@ fn App() -> Element {
                             div {
                                 id: "search-results",
                                 class: "search-results",
+                            }
+                        }
+                    }
+                }
+
+                // Routing Modal
+                if show_routing() {
+                    // Modal overlay background
+                    div {
+                        id: "modal-overlay",
+                        onclick: move |_| {
+                            if !selected_route_index().is_some() {
+                                show_routing.set(false);
+                                active_button.set(0);
+                            }
+                        },
+                    }
+                    div {
+                        class: if modal_collapsed() && selected_route_index().is_some() { "routing-modal collapsed" } else { "routing-modal" },
+                        onclick: move |evt| {
+                            evt.stop_propagation();
+                        },
+
+                        // Route inputs section (always visible)
+                        div {
+                            class: "routing-inputs",
+                            style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0;",
+
+                            // From input
+                            div {
+                                style: "margin-bottom: 12px;",
+                                label {
+                                    style: "display: block; font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.7); margin-bottom: 6px;",
+                                    "From"
+                                }
+                                input {
+                                    r#type: "text",
+                                    class: "search-input",
+                                    placeholder: "Current location",
+                                    value: "{routing_from_query()}",
+                                    oninput: move |evt| {
+                                        routing_from_query.set(evt.value().clone());
+                                    },
+                                }
+                            }
+
+                            // To input
+                            div {
+                                style: "margin-bottom: 0;",
+                                label {
+                                    style: "display: block; font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.7); margin-bottom: 6px;",
+                                    "To"
+                                }
+                                if let Some(to_loc) = routing_to() {
+                                    div {
+                                        style: "padding: 12px; background: color-mix(in srgb, white 50%, transparent); border-radius: 10px; font-size: 14px;",
+                                        "{to_loc.address}"
+                                    }
+                                } else {
+                                    div {
+                                        style: "padding: 12px; background: color-mix(in srgb, white 30%, transparent); border-radius: 10px; font-size: 14px; color: rgba(0,0,0,0.5); text-align: center; font-style: italic;",
+                                        "Click on map to set destination"
+                                    }
+                                }
+                            }
+
+                            // Calculate button (shown when both locations are set)
+                            if routing_from().is_some() && routing_to().is_some() && calculated_routes().is_empty() {
+                                button {
+                                    class: "calculate-route-btn",
+                                    style: "width: 100%; margin-top: 12px; padding: 12px; background: color-mix(in srgb, #3b82f6 80%, transparent); backdrop-filter: blur(10px); border: none; border-radius: 12px; color: white; font-weight: 600; cursor: pointer;",
+                                    onclick: move |_| {
+                                        // Trigger route calculation
+                                        if let (Some(from), Some(to)) = (routing_from(), routing_to()) {
+                                            web_calculate_routes(from, to);
+                                        }
+                                    },
+                                    "Find Routes"
+                                }
+                            }
+                        }
+
+                        // Selected route summary (when collapsed)
+                        if modal_collapsed() {
+                            if let Some(route_idx) = selected_route_index() {
+                                if let Some(route) = calculated_routes().get(route_idx) {
+                                    div {
+                                        class: "selected-route-summary",
+                                        style: "padding: 12px 16px; border-top: 1px solid color-mix(in srgb, black 10%, transparent);",
+                                        div {
+                                            style: "display: flex; justify-content: space-between; align-items: center;",
+                                            div {
+                                                style: "font-weight: 600; color: rgba(0,0,0,0.9);",
+                                                {
+                                                    if route.distance >= 1000.0 {
+                                                        format!("{:.2} km", route.distance / 1000.0)
+                                                    } else {
+                                                        format!("{:.0} m", route.distance)
+                                                    }
+                                                }
+                                            }
+                                            div {
+                                                style: "font-size: 14px; color: rgba(0,0,0,0.6);",
+                                                "{route.duration_minutes:.0} min"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Routes list (when expanded)
+                        if !modal_collapsed() && !calculated_routes().is_empty() {
+                            div {
+                                class: "modal-header",
+                                style: "border-top: 1px solid color-mix(in srgb, black 10%, transparent);",
+                                h3 {
+                                    "Available Routes"
+                                }
+                                p {
+                                    "{calculated_routes().len()} route(s) found"
+                                }
+                            }
+
+                            div {
+                                class: "scroll-area",
+                                style: "display: flex; flex-direction: column; padding: 12px 16px;",
+                                for (index , route) in calculated_routes().iter().enumerate() {
+                                    button {
+                                        key: "{index}",
+                                        class: if Some(index) == selected_route_index() { "route-item selected" } else { "route-item" },
+                                        onclick: move |_| {
+                                            selected_route_index.set(Some(index));
+                                            modal_collapsed.set(true);
+                                            // Show route on map
+                                            web_display_route(index);
+                                        },
+                                        div {
+                                            style: "display: flex; justify-content: space-between; align-items: center;",
+                                            div {
+                                                style: "font-weight: 600; font-size: 15px; color: rgba(0,0,0,0.9);",
+                                                "Route {index + 1}"
+                                            }
+                                            div {
+                                                style: "text-align: right;",
+                                                div {
+                                                    style: "font-weight: 600; color: rgba(0,0,0,0.9);",
+                                                    {
+                                                        if route.distance >= 1000.0 {
+                                                            format!("{:.2} km", route.distance / 1000.0)
+                                                        } else {
+                                                            format!("{:.0} m", route.distance)
+                                                        }
+                                                    }
+                                                }
+                                                div {
+                                                    style: "font-size: 13px; color: rgba(0,0,0,0.6);",
+                                                    "~{route.duration_minutes:.0} min"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Expand/Collapse arrow button (shown when route is selected)
+                        if selected_route_index().is_some() {
+                            button {
+                                class: "expand-collapse-btn",
+                                style: "width: 100%; padding: 8px; border: none; background: color-mix(in srgb, white 30%, transparent); border-radius: 0 0 20px 20px; cursor: pointer; display: flex; justify-content: center; align-items: center;",
+                                onclick: move |_| {
+                                    modal_collapsed.set(!modal_collapsed());
+                                },
+                                div {
+                                    class: if modal_collapsed() { "arrow-icon down" } else { "arrow-icon up" },
+                                    style: "width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; transition: transform 0.3s;",
+                                    style: if modal_collapsed() {
+                                        "border-top: 8px solid rgba(0,0,0,0.6); transform: rotate(0deg);"
+                                    } else {
+                                        "border-bottom: 8px solid rgba(0,0,0,0.6); transform: rotate(180deg);"
+                                    }
+                                }
                             }
                         }
                     }
@@ -487,6 +838,9 @@ async fn web_init_map(
         args.push(&BIKE_LANES_URL.to_string().into());
         js_sys::Reflect::apply(&draw_fn.into(), &window, &args)
     });
+
+    // Setup routing map click handler
+    web_setup_routing_map_click();
 
     // Start geolocation tracking
     if let Err(e) = web_start_geolocation_tracking(user_location).await {
@@ -681,6 +1035,73 @@ fn web_search_places(query: &str) {
         let args = js_sys::Array::new();
         args.push(&JsValue::from_str(query));
         js_sys::Reflect::apply(&search_fn.into(), &window, &args)
+    });
+}
+
+fn web_calculate_routes(from: RoutingLocation, to: RoutingLocation) {
+    use js_sys;
+    use wasm_bindgen::JsValue;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"calculateRoutesForModal".into()).and_then(|calc_fn| {
+        let args = js_sys::Array::new();
+
+        // Create from location object
+        let from_obj = js_sys::Object::new();
+        let _ = js_sys::Reflect::set(&from_obj, &"lat".into(), &JsValue::from_f64(from.lat));
+        let _ = js_sys::Reflect::set(&from_obj, &"lng".into(), &JsValue::from_f64(from.lng));
+        let _ = js_sys::Reflect::set(&from_obj, &"address".into(), &JsValue::from_str(&from.address));
+
+        // Create to location object
+        let to_obj = js_sys::Object::new();
+        let _ = js_sys::Reflect::set(&to_obj, &"lat".into(), &JsValue::from_f64(to.lat));
+        let _ = js_sys::Reflect::set(&to_obj, &"lng".into(), &JsValue::from_f64(to.lng));
+        let _ = js_sys::Reflect::set(&to_obj, &"address".into(), &JsValue::from_str(&to.address));
+
+        args.push(&from_obj);
+        args.push(&to_obj);
+        js_sys::Reflect::apply(&calc_fn.into(), &window, &args)
+    });
+}
+
+fn web_display_route(route_index: usize) {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"displayRouteOnMap".into()).and_then(|display_fn| {
+        let args = js_sys::Array::new();
+        args.push(&(route_index as f64).into());
+        js_sys::Reflect::apply(&display_fn.into(), &window, &args)
+    });
+}
+
+fn web_clear_route() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"clearRouteFromMap".into()).and_then(|clear_fn| {
+        js_sys::Reflect::apply(&clear_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_set_routing_mode(enabled: bool) {
+    use js_sys;
+    use wasm_bindgen::JsValue;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"setRoutingMode".into()).and_then(|mode_fn| {
+        let args = js_sys::Array::new();
+        args.push(&JsValue::from_bool(enabled));
+        js_sys::Reflect::apply(&mode_fn.into(), &window, &args)
+    });
+}
+
+fn web_setup_routing_map_click() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"setupRoutingMapClick".into()).and_then(|setup_fn| {
+        js_sys::Reflect::apply(&setup_fn.into(), &window, &js_sys::Array::new())
     });
 }
 
