@@ -637,3 +637,293 @@ fn web_search_places(query: &str) {
         js_sys::Reflect::apply(&search_fn.into(), &window, &args)
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_latlng_new() {
+        let point = LatLng::new(36.7213, -4.4214);
+        assert_eq!(point.lat, 36.7213);
+        assert_eq!(point.lng, -4.4214);
+    }
+
+    #[test]
+    fn test_latlng_distance_same_point() {
+        let point1 = LatLng::new(36.7213, -4.4214);
+        let point2 = LatLng::new(36.7213, -4.4214);
+        let distance = point1.distance_to(&point2);
+
+        // Distance between identical points should be approximately 0
+        assert!(
+            distance < 0.01,
+            "Distance should be near zero, got {}",
+            distance
+        );
+    }
+
+    #[test]
+    fn test_latlng_distance_calculation() {
+        // Test distance between two known points in Málaga
+        // Plaza de la Constitución to Málaga Cathedral (roughly 200 meters)
+        let plaza = LatLng::new(36.7213, -4.4214);
+        let cathedral = LatLng::new(36.7201, -4.4183);
+        let distance = plaza.distance_to(&cathedral);
+
+        // Expected distance is approximately 280-300 meters
+        assert!(
+            distance > 250.0 && distance < 350.0,
+            "Distance should be around 280-300m, got {}",
+            distance
+        );
+    }
+
+    #[test]
+    fn test_latlng_distance_longer() {
+        // Test distance between Málaga city center and Málaga airport (roughly 9 km)
+        let center = LatLng::new(36.7213, -4.4214);
+        let airport = LatLng::new(36.6749, -4.4990);
+        let distance = center.distance_to(&airport);
+
+        // Expected distance is approximately 8-10 km
+        assert!(
+            distance > 7000.0 && distance < 11000.0,
+            "Distance should be around 8-10 km, got {} meters",
+            distance
+        );
+    }
+
+    #[test]
+    fn test_latlng_distance_symmetry() {
+        // Distance from A to B should equal distance from B to A
+        let point_a = LatLng::new(36.7213, -4.4214);
+        let point_b = LatLng::new(36.7201, -4.4183);
+
+        let distance_ab = point_a.distance_to(&point_b);
+        let distance_ba = point_b.distance_to(&point_a);
+
+        // Allow for small floating-point differences
+        assert!(
+            (distance_ab - distance_ba).abs() < 0.001,
+            "Distance should be symmetric: {} vs {}",
+            distance_ab,
+            distance_ba
+        );
+    }
+
+    #[test]
+    fn test_latlng_distance_equator() {
+        // Test distance calculation at the equator
+        let point1 = LatLng::new(0.0, 0.0);
+        let point2 = LatLng::new(0.0, 1.0);
+        let distance = point1.distance_to(&point2);
+
+        // At the equator, 1 degree longitude ≈ 111.32 km
+        assert!(
+            distance > 110000.0 && distance < 112000.0,
+            "Distance at equator should be around 111 km, got {} meters",
+            distance
+        );
+    }
+
+    #[test]
+    fn test_latlng_distance_north_pole_area() {
+        // Test distance calculation near the north pole
+        let point1 = LatLng::new(89.0, 0.0);
+        let point2 = LatLng::new(89.0, 90.0);
+        let distance = point1.distance_to(&point2);
+
+        // Near the pole, longitude differences result in smaller distances
+        assert!(
+            distance > 0.0 && distance < 200000.0,
+            "Distance near pole should be positive but less than at equator, got {} meters",
+            distance
+        );
+    }
+
+    #[test]
+    fn test_bike_lane_creation() {
+        let coords = vec![LatLng::new(36.7213, -4.4214), LatLng::new(36.7201, -4.4183)];
+
+        let lane = BikeLane {
+            name: "Test Lane".to_string(),
+            street_name: "Test Street".to_string(),
+            length_meters: 280.0,
+            coordinates: coords.clone(),
+        };
+
+        assert_eq!(lane.name, "Test Lane");
+        assert_eq!(lane.street_name, "Test Street");
+        assert_eq!(lane.length_meters, 280.0);
+        assert_eq!(lane.coordinates.len(), 2);
+    }
+
+    #[test]
+    fn test_geojson_feature_collection_deserialization() {
+        let json = r#"{
+            "type": "FeatureCollection",
+            "features": []
+        }"#;
+
+        let result: Result<GeoJsonFeatureCollection, _> = serde_json::from_str(json);
+        assert!(result.is_ok(), "Should deserialize empty FeatureCollection");
+
+        let collection = result.unwrap();
+        assert_eq!(collection.type_, "FeatureCollection");
+        assert_eq!(collection.features.len(), 0);
+    }
+
+    #[test]
+    fn test_geojson_feature_deserialization() {
+        let json = r#"{
+            "type": "Feature",
+            "properties": {
+                "NOMBRE": "Test Lane",
+                "DESCRIPCION": "Test Street"
+            },
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [[1.0, 2.0], [3.0, 4.0]]
+            }
+        }"#;
+
+        let result: Result<GeoJsonFeature, _> = serde_json::from_str(json);
+        assert!(result.is_ok(), "Should deserialize Feature");
+
+        let feature = result.unwrap();
+        assert_eq!(feature.type_, "Feature");
+        assert_eq!(feature.geometry.type_, "LineString");
+        assert_eq!(
+            feature.properties.get("NOMBRE").and_then(|v| v.as_str()),
+            Some("Test Lane")
+        );
+    }
+
+    #[test]
+    fn test_geojson_linestring_geometry() {
+        let json = r#"{
+            "type": "LineString",
+            "coordinates": [[1.0, 2.0], [3.0, 4.0]]
+        }"#;
+
+        let result: Result<GeoJsonGeometry, _> = serde_json::from_str(json);
+        assert!(result.is_ok(), "Should deserialize LineString geometry");
+
+        let geometry = result.unwrap();
+        assert_eq!(geometry.type_, "LineString");
+
+        let coords = geometry.coordinates.as_array().unwrap();
+        assert_eq!(coords.len(), 2);
+    }
+
+    #[test]
+    fn test_geojson_multilinestring_geometry() {
+        let json = r#"{
+            "type": "MultiLineString",
+            "coordinates": [
+                [[1.0, 2.0], [3.0, 4.0]],
+                [[5.0, 6.0], [7.0, 8.0]]
+            ]
+        }"#;
+
+        let result: Result<GeoJsonGeometry, _> = serde_json::from_str(json);
+        assert!(
+            result.is_ok(),
+            "Should deserialize MultiLineString geometry"
+        );
+
+        let geometry = result.unwrap();
+        assert_eq!(geometry.type_, "MultiLineString");
+
+        let coords = geometry.coordinates.as_array().unwrap();
+        assert_eq!(coords.len(), 2);
+    }
+
+    #[test]
+    fn test_latlng_copy_trait() {
+        let point1 = LatLng::new(36.7213, -4.4214);
+        let point2 = point1; // This should copy, not move
+
+        // Both should be usable
+        assert_eq!(point1.lat, 36.7213);
+        assert_eq!(point2.lat, 36.7213);
+    }
+
+    #[test]
+    fn test_latlng_debug_trait() {
+        let point = LatLng::new(36.7213, -4.4214);
+        let debug_str = format!("{:?}", point);
+
+        // Should contain both lat and lng values
+        assert!(debug_str.contains("36.7213"));
+        assert!(debug_str.contains("-4.4214"));
+    }
+
+    #[test]
+    fn test_bike_lane_clone() {
+        let coords = vec![LatLng::new(36.7213, -4.4214)];
+        let lane1 = BikeLane {
+            name: "Test".to_string(),
+            street_name: "Street".to_string(),
+            length_meters: 100.0,
+            coordinates: coords,
+        };
+
+        let lane2 = lane1.clone();
+        assert_eq!(lane1.name, lane2.name);
+        assert_eq!(lane1.street_name, lane2.street_name);
+        assert_eq!(lane1.length_meters, lane2.length_meters);
+    }
+
+    #[test]
+    fn test_haversine_formula_precision() {
+        // Test with known distance: London to Paris
+        // London: 51.5074° N, 0.1278° W
+        // Paris: 48.8566° N, 2.3522° E
+        // Known distance: approximately 344 km
+        let london = LatLng::new(51.5074, -0.1278);
+        let paris = LatLng::new(48.8566, 2.3522);
+        let distance = london.distance_to(&paris);
+
+        // Allow 5% margin of error due to Earth not being a perfect sphere
+        let expected = 344000.0; // meters
+        let margin = expected * 0.05;
+        assert!(
+            (distance - expected).abs() < margin,
+            "Distance should be around 344 km, got {} meters ({}% off)",
+            distance,
+            ((distance - expected).abs() / expected * 100.0)
+        );
+    }
+
+    #[test]
+    fn test_distance_calculation_with_negative_coordinates() {
+        // Test with negative latitude and longitude
+        let point1 = LatLng::new(-33.8688, 151.2093); // Sydney
+        let point2 = LatLng::new(-34.6037, -58.3816); // Buenos Aires
+        let distance = point1.distance_to(&point2);
+
+        // Distance should be very large (intercontinental)
+        assert!(
+            distance > 10000000.0,
+            "Distance should be over 10,000 km, got {} meters",
+            distance
+        );
+    }
+
+    #[test]
+    fn test_small_distance_precision() {
+        // Test very small distances (meters apart)
+        let point1 = LatLng::new(36.72130, -4.42140);
+        let point2 = LatLng::new(36.72131, -4.42141);
+        let distance = point1.distance_to(&point2);
+
+        // Should be just a few meters
+        assert!(
+            distance < 20.0 && distance > 0.1,
+            "Small distance should be a few meters, got {} meters",
+            distance
+        );
+    }
+}
