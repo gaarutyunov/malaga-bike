@@ -1564,7 +1564,7 @@ mod tests {
 
     #[test]
     fn test_multiple_routes_ordering() {
-        let mut routes = vec![
+        let mut routes = [
             RouteInfo {
                 distance: 2000.0,
                 duration_minutes: 8.0,
