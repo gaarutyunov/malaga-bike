@@ -1533,8 +1533,13 @@
 
         const distanceFormatted = formatLength(totalDistance);
 
+        // Close previous route popup if it exists
+        if (window.malagaCurrentRoutePopup) {
+            window.malagaCurrentRoutePopup.remove();
+        }
+
         // Show route info popup at destination
-        new maplibregl.Popup()
+        window.malagaCurrentRoutePopup = new maplibregl.Popup()
             .setLngLat([end.lng, end.lat])
             .setHTML(`<div><strong>Route</strong><br/>Distance: ${distanceFormatted}</div>`)
             .addTo(map);
