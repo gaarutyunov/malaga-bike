@@ -824,6 +824,37 @@ button.dock-button[data-active="true"]:hover .dock-icon {
     flex-shrink: 0 !important;
 }
 
+.routing-close-btn {
+    position: absolute !important;
+    top: 12px !important;
+    right: 12px !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: color-mix(in srgb, white 40%, transparent) !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 20px !important;
+    color: rgba(0, 0, 0, 0.7) !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    font-weight: 300 !important;
+    line-height: 1 !important;
+    padding: 0 !important;
+}
+
+.routing-close-btn:hover {
+    background: color-mix(in srgb, white 60%, transparent) !important;
+    transform: scale(1.1) !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+}
+
+.routing-close-btn:active {
+    transform: scale(0.95) !important;
+}
+
 .route-item {
     padding: 16px 20px !important;
     border: none !important;

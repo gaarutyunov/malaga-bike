@@ -535,26 +535,10 @@ fn App() -> Element {
 
                             // Close button
                             button {
-                                style: "position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: none; background: color-mix(in srgb, white 40%, transparent); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; color: rgba(0,0,0,0.7); transition: all 0.2s;",
+                                class: "routing-close-btn",
                                 onclick: move |_| {
                                     show_routing.set(false);
                                     active_button.set(0);
-                                },
-                                onmouseenter: move |evt| {
-                                    if let Some(target) = evt.data().target() {
-                                        let _ = target.dyn_ref::<web_sys::HtmlElement>().map(|el| {
-                                            let _ = el.style().set_property("background", "color-mix(in srgb, white 60%, transparent)");
-                                            let _ = el.style().set_property("transform", "scale(1.1)");
-                                        });
-                                    }
-                                },
-                                onmouseleave: move |evt| {
-                                    if let Some(target) = evt.data().target() {
-                                        let _ = target.dyn_ref::<web_sys::HtmlElement>().map(|el| {
-                                            let _ = el.style().set_property("background", "color-mix(in srgb, white 40%, transparent)");
-                                            let _ = el.style().set_property("transform", "scale(1)");
-                                        });
-                                    }
                                 },
                                 "×"
                             }
