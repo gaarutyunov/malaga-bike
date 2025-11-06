@@ -50,6 +50,18 @@ jobs:
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           dx --version
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bundle Turf.js libraries
+        run: npm run bundle:turf
+
       - name: Configure base path for GitHub Pages
         run: |
           # Extract repository name from GITHUB_REPOSITORY (owner/repo)
