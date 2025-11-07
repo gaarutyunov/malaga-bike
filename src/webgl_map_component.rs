@@ -309,7 +309,11 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                 r.pan(dx, dy);
 
                 drop(r);
-                render_map(renderer_rc.clone(), &geojson_data.read());
+                render_map(
+                    renderer_rc.clone(),
+                    &geojson_data.read(),
+                    &user_location.read(),
+                );
             }
         }
     };
@@ -463,6 +467,12 @@ fn render_map(
     geojson_data: &Option<GeoJSON>,
     user_location: &Option<(f32, f32)>,
 ) {
+    // Set user location first (needs mutable borrow)
+    if let Some((lat, lon)) = user_location {
+        renderer_rc.borrow_mut().set_user_location(*lat, *lon);
+    }
+
+    // Now render with immutable borrow
     let renderer = renderer_rc.borrow();
 
     // Clear canvas
@@ -485,8 +495,7 @@ fn render_map(
     }
 
     // Draw user location marker
-    if let Some((lat, lon)) = user_location {
-        renderer.set_user_location(*lat, *lon);
+    if user_location.is_some() {
         renderer.draw_user_location();
     }
 }
