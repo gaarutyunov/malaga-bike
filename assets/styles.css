@@ -901,3 +901,60 @@ button.dock-button[data-active="true"]:hover .dock-icon {
     background: color-mix(in srgb, white 55%, transparent) !important;
 }
 
+/* Speedometer Display */
+.speedometer-display {
+    position: fixed !important;
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+    right: calc(20px + env(safe-area-inset-right, 0px)) !important;
+    z-index: 1001 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 12px 16px !important;
+    border-radius: 20px !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 6px 16px 0px color-mix(in srgb, black 16%, transparent) !important;
+    animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.speedometer-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+}
+
+.speedometer-icon-img {
+    width: 20px !important;
+    height: 20px !important;
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.7) !important;
+}
+
+.speedometer-value {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    letter-spacing: -0.5px !important;
+    line-height: 1 !important;
+}
+
+.speedometer-unit {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.6) !important;
+    line-height: 1 !important;
+}
+
