@@ -1032,10 +1032,15 @@ async fn web_start_geolocation_tracking(
 
         // Get speed from Position (speed is in meters per second, can be null)
         let current_speed = coords.speed();
-        if current_speed.is_finite() && current_speed >= 0.0 {
-            speed.set(Some(current_speed));
+        if let Some(speed_value) = current_speed {
+            // Only set speed if it's a valid, non-negative number
+            if speed_value.is_finite() && speed_value >= 0.0 {
+                speed.set(Some(speed_value));
+            } else {
+                speed.set(None);
+            }
         } else {
-            // Speed may be null or unavailable
+            // Speed is not available
             speed.set(None);
         }
     }) as Box<dyn FnMut(Position)>);
@@ -1653,7 +1658,7 @@ mod tests {
     #[test]
     fn test_speed_conversion_typical_bike_speed() {
         // Typical bike speed: 15 km/h = 4.17 m/s
-        let speed_ms = 4.17;
+        let speed_ms: f64 = 4.17;
         let speed_kmh = speed_ms * 3.6;
         assert!((speed_kmh - 15.0).abs() < 0.1); // Allow small floating point difference
     }
@@ -1661,7 +1666,7 @@ mod tests {
     #[test]
     fn test_speed_conversion_fast_bike_speed() {
         // Fast bike speed: 30 km/h = 8.33 m/s
-        let speed_ms = 8.33;
+        let speed_ms: f64 = 8.33;
         let speed_kmh = speed_ms * 3.6;
         assert!((speed_kmh - 30.0).abs() < 0.1);
     }
@@ -1669,7 +1674,7 @@ mod tests {
     #[test]
     fn test_speed_is_finite() {
         // Test that we check for finite speeds
-        let speed_ms = 5.0;
+        let speed_ms: f64 = 5.0;
         assert!(speed_ms.is_finite());
         assert!(speed_ms >= 0.0);
     }
