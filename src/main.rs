@@ -9,10 +9,15 @@ const STYLES_CSS: Asset = asset!("/assets/styles.css");
 const TURF_BUNDLE_JS: Asset = asset!("/assets/turf-bundle.js");
 const SEARCH_JS: Asset = asset!("/assets/search.js");
 const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
+const ROUTE_TRACKING_JS: Asset = asset!("/assets/route-tracking.js");
+const ROUTE_HISTORY_UI_JS: Asset = asset!("/assets/route-history-ui.js");
 
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
+const ICON_RECORD: Asset = asset!("/assets/record.svg");
+const ICON_STOP: Asset = asset!("/assets/stop.svg");
+const ICON_HISTORY: Asset = asset!("/assets/history.svg");
 
 // Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
 const ICON_PLUS: Asset = asset!("/assets/plus.svg");
@@ -114,7 +119,7 @@ fn App() -> Element {
     let mut show_list = use_signal(|| false);
     let mut show_search = use_signal(|| false);
     let mut search_query = use_signal(String::new);
-    let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 = nav, 2 = routing, 3 = play/erase)
+    let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 = nav, 2 = routing, 3 = tracking, 4 = history)
     let mut previous_button = use_signal(|| 0); // Track previous button for animations
 
     // Routing modal state
@@ -126,6 +131,11 @@ fn App() -> Element {
     let mut calculated_routes = use_signal(Vec::<RouteInfo>::new);
     let mut selected_route_index = use_signal(|| None::<usize>);
     let mut modal_collapsed = use_signal(|| false);
+
+    // Route tracking state
+    let mut is_tracking = use_signal(|| false);
+    let mut show_history = use_signal(|| false);
+    let mut saved_routes_count = use_signal(|| 0);
 
     // Initialize map and load bike lanes
     use_effect(move || {
@@ -279,6 +289,8 @@ fn App() -> Element {
         document::Script { src: TURF_BUNDLE_JS }
         document::Script { src: DRAW_BIKE_LANES_JS }
         document::Script { src: SEARCH_JS }
+        document::Script { src: ROUTE_TRACKING_JS }
+        document::Script { src: ROUTE_HISTORY_UI_JS }
 
         div {
             id: "app-container",
@@ -373,6 +385,61 @@ fn App() -> Element {
                         img {
                             src: ICON_ROUTE,
                             alt: "Routes",
+                            class: "dock-icon",
+                        }
+                    }
+
+                    // Route tracking button
+                    button {
+                        id: "tracking-button",
+                        class: "dock-button",
+                        "data-active": if active_button() == 3 { "true" } else { "false" },
+                        onclick: move |_| {
+                            if is_tracking() {
+                                // Stop tracking
+                                web_stop_route_tracking();
+                                is_tracking.set(false);
+                                active_button.set(0);
+                            } else {
+                                // Start tracking
+                                web_start_route_tracking();
+                                is_tracking.set(true);
+                                previous_button.set(active_button());
+                                active_button.set(3);
+                                show_search.set(false);
+                                show_list.set(false);
+                                show_routing.set(false);
+                            }
+                        },
+                        img {
+                            src: if is_tracking() { ICON_STOP } else { ICON_RECORD },
+                            alt: if is_tracking() { "Stop Tracking" } else { "Start Tracking" },
+                            class: "dock-icon",
+                        }
+                    }
+
+                    // History button
+                    button {
+                        id: "history-button",
+                        class: "dock-button",
+                        "data-active": if active_button() == 4 { "true" } else { "false" },
+                        onclick: move |_| {
+                            previous_button.set(active_button());
+                            active_button.set(4);
+                            show_search.set(false);
+                            show_list.set(false);
+                            show_routing.set(false);
+                            show_history.set(!show_history());
+
+                            // Update saved routes count when opening history
+                            if show_history() {
+                                let count = web_get_saved_routes_count();
+                                saved_routes_count.set(count);
+                            }
+                        },
+                        img {
+                            src: ICON_HISTORY,
+                            alt: "Route History",
                             class: "dock-icon",
                         }
                     }
@@ -701,6 +768,42 @@ fn App() -> Element {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Route History Modal
+                if show_history() {
+                    // Modal overlay background
+                    div {
+                        id: "modal-overlay",
+                        onclick: move |_| {
+                            show_history.set(false);
+                            active_button.set(0);
+                        },
+                    }
+                    div {
+                        class: "bike-lanes-modal",
+                        onclick: move |evt| {
+                            evt.stop_propagation();
+                        },
+
+                        // Modal header
+                        div {
+                            class: "modal-header",
+                            h3 {
+                                "Route History"
+                            }
+                            p {
+                                "{saved_routes_count()} saved route(s)"
+                            }
+                        }
+
+                        // Route history list
+                        div {
+                            id: "route-history-list",
+                            class: "scroll-area",
+                            style: "display: flex; flex-direction: column; padding: 12px 16px;",
                         }
                     }
                 }
@@ -1110,6 +1213,39 @@ fn web_setup_routing_map_click() {
     let _ = js_sys::Reflect::get(&window, &"setupRoutingMapClick".into()).and_then(|setup_fn| {
         js_sys::Reflect::apply(&setup_fn.into(), &window, &js_sys::Array::new())
     });
+}
+
+// Route tracking JavaScript bridge functions
+
+fn web_start_route_tracking() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"startRouteTracking".into()).and_then(|start_fn| {
+        js_sys::Reflect::apply(&start_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_stop_route_tracking() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"stopRouteTracking".into()).and_then(|stop_fn| {
+        js_sys::Reflect::apply(&stop_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_get_saved_routes_count() -> usize {
+    use js_sys;
+    use wasm_bindgen::JsCast;
+
+    let window = web_sys::window().expect("no global window exists");
+    js_sys::Reflect::get(&window, &"getSavedRoutes".into())
+        .and_then(|get_fn| js_sys::Reflect::apply(&get_fn.into(), &window, &js_sys::Array::new()))
+        .ok()
+        .and_then(|routes| routes.dyn_into::<js_sys::Array>().ok())
+        .map(|arr| arr.length() as usize)
+        .unwrap_or(0)
 }
 
 #[cfg(test)]
