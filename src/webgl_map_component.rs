@@ -153,7 +153,7 @@ pub fn WebGLMap(geojson_url: String) -> Element {
     let mut geojson_data = use_signal(|| None::<GeoJSON>);
     let mut loading = use_signal(|| true);
     let mut error = use_signal(|| None::<String>);
-    let mut user_location = use_signal(|| None::<(f32, f32)>);
+    let user_location = use_signal(|| None::<(f32, f32)>);
     let mut location_follow = use_signal(|| false);
 
     // Initialize WebGL renderer
