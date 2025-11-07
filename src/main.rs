@@ -15,7 +15,7 @@ const ROUTE_HISTORY_UI_JS: Asset = asset!("/assets/route-history-ui.js");
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
-const ICON_RECORD: Asset = asset!("/assets/record.svg");
+// const ICON_RECORD: Asset = asset!("/assets/record.svg"); // Removed - no longer used
 const ICON_STOP: Asset = asset!("/assets/stop.svg");
 const ICON_HISTORY: Asset = asset!("/assets/history.svg");
 
@@ -139,7 +139,7 @@ fn App() -> Element {
     let mut routing_from = use_signal(|| None::<RoutingLocation>);
     let mut routing_to = use_signal(|| None::<RoutingLocation>);
     let mut routing_from_query = use_signal(String::new);
-    let mut routing_to_query = use_signal(String::new);
+    let _routing_to_query = use_signal(String::new); // Reserved for future use
     let mut calculated_routes = use_signal(Vec::<RouteInfo>::new);
     let mut selected_route_index = use_signal(|| None::<usize>);
     let mut modal_collapsed = use_signal(|| false);
