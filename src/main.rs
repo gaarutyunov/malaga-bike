@@ -524,16 +524,6 @@ fn App() -> Element {
 
                 // Routing Modal
                 if show_routing() {
-                    // Modal overlay background
-                    div {
-                        id: "modal-overlay",
-                        onclick: move |_| {
-                            if selected_route_index().is_none() {
-                                show_routing.set(false);
-                                active_button.set(0);
-                            }
-                        },
-                    }
                     div {
                         class: if modal_collapsed() && selected_route_index().is_some() { "routing-modal collapsed" } else { "routing-modal" },
                         onclick: move |evt| {
@@ -543,7 +533,17 @@ fn App() -> Element {
                         // Route inputs section (always visible)
                         div {
                             class: "routing-inputs",
-                            style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0;",
+                            style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0; position: relative;",
+
+                            // Close button
+                            button {
+                                class: "routing-close-btn",
+                                onclick: move |_| {
+                                    show_routing.set(false);
+                                    active_button.set(0);
+                                },
+                                "×"
+                            }
 
                             // From input
                             div {
@@ -1399,5 +1399,196 @@ mod tests {
             "Small distance should be a few meters, got {} meters",
             distance
         );
+    }
+
+    // Routing Modal Tests
+    #[test]
+    fn test_routing_location_creation() {
+        let location = RoutingLocation {
+            address: "Plaza de la Constitución".to_string(),
+            lat: 36.7213,
+            lng: -4.4214,
+        };
+
+        assert_eq!(location.address, "Plaza de la Constitución");
+        assert_eq!(location.lat, 36.7213);
+        assert_eq!(location.lng, -4.4214);
+    }
+
+    #[test]
+    fn test_routing_location_clone() {
+        let location1 = RoutingLocation {
+            address: "Test Location".to_string(),
+            lat: 36.7213,
+            lng: -4.4214,
+        };
+
+        let location2 = location1.clone();
+
+        assert_eq!(location1.address, location2.address);
+        assert_eq!(location1.lat, location2.lat);
+        assert_eq!(location1.lng, location2.lng);
+    }
+
+    #[test]
+    fn test_route_info_creation() {
+        let route = RouteInfo {
+            distance: 1500.0,
+            duration_minutes: 6.0,
+            lanes: vec!["Lane 1".to_string(), "Lane 2".to_string()],
+        };
+
+        assert_eq!(route.distance, 1500.0);
+        assert_eq!(route.duration_minutes, 6.0);
+        assert_eq!(route.lanes.len(), 2);
+    }
+
+    #[test]
+    fn test_route_info_short_distance() {
+        // Test route under 1 km
+        let route = RouteInfo {
+            distance: 850.5,
+            duration_minutes: 3.4,
+            lanes: vec![],
+        };
+
+        assert!(route.distance < 1000.0);
+        assert_eq!(route.distance, 850.5);
+    }
+
+    #[test]
+    fn test_route_info_long_distance() {
+        // Test route over 1 km
+        let route = RouteInfo {
+            distance: 2500.0,
+            duration_minutes: 10.0,
+            lanes: vec![],
+        };
+
+        assert!(route.distance >= 1000.0);
+        let distance_km = route.distance / 1000.0;
+        assert_eq!(distance_km, 2.5);
+    }
+
+    #[test]
+    fn test_route_info_duration_calculation() {
+        // Test duration calculation (15 km/h average speed)
+        let distance_meters = 1000.0; // 1 km
+        let expected_duration = (distance_meters / 1000.0) / 15.0 * 60.0; // ~4 minutes
+
+        let route = RouteInfo {
+            distance: distance_meters,
+            duration_minutes: expected_duration,
+            lanes: vec![],
+        };
+
+        assert!((route.duration_minutes - 4.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn test_route_info_clone() {
+        let route1 = RouteInfo {
+            distance: 1200.0,
+            duration_minutes: 4.8,
+            lanes: vec!["Lane A".to_string()],
+        };
+
+        let route2 = route1.clone();
+
+        assert_eq!(route1.distance, route2.distance);
+        assert_eq!(route1.duration_minutes, route2.duration_minutes);
+    }
+
+    #[test]
+    fn test_route_info_serialization() {
+        let route = RouteInfo {
+            distance: 1500.0,
+            duration_minutes: 6.0,
+            lanes: vec!["Lane 1".to_string()],
+        };
+
+        // Test that we can serialize (lanes field is skipped)
+        let json = serde_json::to_string(&route).unwrap();
+        assert!(json.contains("distance"));
+        assert!(json.contains("duration_minutes"));
+        assert!(!json.contains("lanes")); // Should be skipped
+    }
+
+    #[test]
+    fn test_route_info_deserialization() {
+        let json = r#"{"distance":1500.0,"duration_minutes":6.0}"#;
+        let route: RouteInfo = serde_json::from_str(json).unwrap();
+
+        assert_eq!(route.distance, 1500.0);
+        assert_eq!(route.duration_minutes, 6.0);
+        assert_eq!(route.lanes.len(), 0); // Should be empty since it's skipped
+    }
+
+    #[test]
+    fn test_routing_location_with_coordinates() {
+        let malaga_center = RoutingLocation {
+            address: "Málaga Center".to_string(),
+            lat: 36.7213,
+            lng: -4.4214,
+        };
+
+        let malaga_airport = RoutingLocation {
+            address: "Málaga Airport".to_string(),
+            lat: 36.6749,
+            lng: -4.4990,
+        };
+
+        // Verify coordinates are in Málaga area
+        assert!(malaga_center.lat > 36.0 && malaga_center.lat < 37.0);
+        assert!(malaga_center.lng > -5.0 && malaga_center.lng < -4.0);
+
+        assert!(malaga_airport.lat > 36.0 && malaga_airport.lat < 37.0);
+        assert!(malaga_airport.lng > -5.0 && malaga_airport.lng < -4.0);
+    }
+
+    #[test]
+    fn test_route_comparison_by_distance() {
+        let route1 = RouteInfo {
+            distance: 1000.0,
+            duration_minutes: 4.0,
+            lanes: vec![],
+        };
+
+        let route2 = RouteInfo {
+            distance: 1500.0,
+            duration_minutes: 6.0,
+            lanes: vec![],
+        };
+
+        // Route 1 should be shorter
+        assert!(route1.distance < route2.distance);
+    }
+
+    #[test]
+    fn test_multiple_routes_ordering() {
+        let mut routes = [
+            RouteInfo {
+                distance: 2000.0,
+                duration_minutes: 8.0,
+                lanes: vec![],
+            },
+            RouteInfo {
+                distance: 1000.0,
+                duration_minutes: 4.0,
+                lanes: vec![],
+            },
+            RouteInfo {
+                distance: 1500.0,
+                duration_minutes: 6.0,
+                lanes: vec![],
+            },
+        ];
+
+        // Sort by distance (shortest first)
+        routes.sort_by(|a, b| a.distance.partial_cmp(&b.distance).unwrap());
+
+        assert_eq!(routes[0].distance, 1000.0);
+        assert_eq!(routes[1].distance, 1500.0);
+        assert_eq!(routes[2].distance, 2000.0);
     }
 }
