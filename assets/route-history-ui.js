@@ -7,10 +7,26 @@
     window.populateRouteHistory = function() {
         const container = document.getElementById('route-history-list');
         if (!container) {
-            console.warn('Route history container not found');
+            console.warn('Route history container not found, retrying...');
+            // Retry after a short delay if element not found
+            setTimeout(function() {
+                const retryContainer = document.getElementById('route-history-list');
+                if (retryContainer) {
+                    populateHistoryContainer(retryContainer);
+                } else {
+                    console.error('Route history container not found after retry');
+                }
+            }, 100);
             return;
         }
 
+        populateHistoryContainer(container);
+    };
+
+    /**
+     * Internal function to populate the container
+     */
+    function populateHistoryContainer(container) {
         const routes = window.getSavedRoutes();
 
         // Clear existing content
@@ -30,7 +46,7 @@
             const item = createRouteHistoryItem(route, index);
             container.appendChild(item);
         });
-    };
+    }
 
     /**
      * Create a route history item element
@@ -193,25 +209,6 @@
                 minute: '2-digit'
             });
         }
-    }
-
-    // Auto-populate when history modal opens
-    const observer = new MutationObserver(function(mutations) {
-        mutations.forEach(function(mutation) {
-            mutation.addedNodes.forEach(function(node) {
-                if (node.id === 'route-history-list') {
-                    window.populateRouteHistory();
-                }
-            });
-        });
-    });
-
-    // Start observing the document for changes
-    if (document.body) {
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
-        });
     }
 
     console.log('Route history UI module loaded');

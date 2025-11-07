@@ -273,6 +273,17 @@ fn App() -> Element {
         }
     });
 
+    // Populate route history when modal opens
+    use_effect(move || {
+        if show_history() {
+            // Use a small delay to ensure DOM is rendered
+            spawn(async move {
+                gloo_timers::future::TimeoutFuture::new(50).await;
+                web_populate_route_history();
+            });
+        }
+    });
+
     // Controls no longer collapse when modals open
 
     rsx! {
@@ -431,7 +442,7 @@ fn App() -> Element {
                             show_routing.set(false);
                             show_history.set(!show_history());
 
-                            // Update saved routes count when opening history
+                            // Update saved routes count when opening
                             if show_history() {
                                 let count = web_get_saved_routes_count();
                                 saved_routes_count.set(count);
@@ -1246,6 +1257,15 @@ fn web_get_saved_routes_count() -> usize {
         .and_then(|routes| routes.dyn_into::<js_sys::Array>().ok())
         .map(|arr| arr.length() as usize)
         .unwrap_or(0)
+}
+
+fn web_populate_route_history() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"populateRouteHistory".into()).and_then(|populate_fn| {
+        js_sys::Reflect::apply(&populate_fn.into(), &window, &js_sys::Array::new())
+    });
 }
 
 #[cfg(test)]
