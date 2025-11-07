@@ -8,20 +8,29 @@ use web_sys::HtmlCanvasElement;
 use crate::map_data::{load_geojson, GeoJSON};
 use crate::webgl_renderer::WebGLRenderer;
 
-// Expose global API for tests
+// Global function for Playwright tests to update user marker
 #[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_namespace = window)]
-    fn set_webgl_map_api(renderer: JsValue);
+pub fn updateUserMarker(_map_id: String, lat: f32, lng: f32) {
+    // Get the API from window and call setUserLocation
+    if let Some(window) = web_sys::window() {
+        if let Ok(api) = js_sys::Reflect::get(&window, &"malagaBikeMap".into()) {
+            if let Ok(api_obj) = api.dyn_into::<WebGLMapAPI>() {
+                // This is tricky because we can't mutate the API object directly
+                // Instead, we need to get the renderer and update it
+                let mut api_mut = api_obj;
+                api_mut.set_user_location(lat, lng);
+            }
+        }
+    }
 }
 
 // Create JavaScript-accessible API
 #[wasm_bindgen]
 pub struct WebGLMapAPI {
     renderer: Rc<RefCell<WebGLRenderer>>,
-    has_data: bool,
-    user_location: Option<(f32, f32)>,
-    location_follow_enabled: bool,
+    has_data: Rc<RefCell<bool>>,
+    user_location: Rc<RefCell<Option<(f32, f32)>>>,
+    location_follow_enabled: Rc<RefCell<bool>>,
 }
 
 #[wasm_bindgen]
@@ -79,18 +88,18 @@ impl WebGLMapAPI {
     #[wasm_bindgen(js_name = hasSource)]
     pub fn has_source(&self, _name: &str) -> bool {
         // Return true if data is loaded
-        self.has_data
+        *self.has_data.borrow()
     }
 
     #[wasm_bindgen(js_name = hasLayer)]
     pub fn has_layer(&self, _name: &str) -> bool {
         // Return true if data is loaded
-        self.has_data
+        *self.has_data.borrow()
     }
 
     #[wasm_bindgen(js_name = setUserLocation)]
     pub fn set_user_location(&mut self, lat: f32, lng: f32) {
-        self.user_location = Some((lat, lng));
+        *self.user_location.borrow_mut() = Some((lat, lng));
 
         // Update global variable
         let window = web_sys::window().unwrap();
@@ -99,7 +108,7 @@ impl WebGLMapAPI {
         js_sys::Reflect::set(&user_loc, &"lng".into(), &lng.into()).unwrap();
         js_sys::Reflect::set(&window, &"malagaBikeUserLocation".into(), &user_loc.into()).unwrap();
 
-        if self.location_follow_enabled {
+        if *self.location_follow_enabled.borrow() {
             let mut r = self.renderer.borrow_mut();
             r.center_lat = lat;
             r.center_lon = lng;
@@ -108,7 +117,7 @@ impl WebGLMapAPI {
 
     #[wasm_bindgen(js_name = enableLocationFollow)]
     pub fn enable_location_follow(&mut self, enabled: bool) {
-        self.location_follow_enabled = enabled;
+        *self.location_follow_enabled.borrow_mut() = enabled;
 
         // Update global variable
         let window = web_sys::window().unwrap();
@@ -120,7 +129,7 @@ impl WebGLMapAPI {
         .unwrap();
 
         if enabled {
-            if let Some((lat, lng)) = self.user_location {
+            if let Some((lat, lng)) = *self.user_location.borrow() {
                 let mut r = self.renderer.borrow_mut();
                 r.center_lat = lat;
                 r.center_lon = lng;
@@ -130,12 +139,12 @@ impl WebGLMapAPI {
 
     #[wasm_bindgen(js_name = isLocationFollowEnabled)]
     pub fn is_location_follow_enabled(&self) -> bool {
-        self.location_follow_enabled
+        *self.location_follow_enabled.borrow()
     }
 
     #[wasm_bindgen(js_name = getUserLocation)]
     pub fn get_user_location(&self) -> JsValue {
-        match self.user_location {
+        match *self.user_location.borrow() {
             Some((lat, lng)) => {
                 let obj = js_sys::Object::new();
                 js_sys::Reflect::set(&obj, &"lat".into(), &lat.into()).unwrap();
@@ -179,6 +188,23 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                     let renderer_rc = Rc::new(RefCell::new(gl_renderer));
                     renderer.set(Some(renderer_rc.clone()));
 
+                    // Create and expose WebGL Map API
+                    let has_data = Rc::new(RefCell::new(false));
+                    let api = WebGLMapAPI {
+                        renderer: renderer_rc.clone(),
+                        has_data: has_data.clone(),
+                        user_location: Rc::new(RefCell::new(None)),
+                        location_follow_enabled: Rc::new(RefCell::new(false)),
+                    };
+
+                    // Expose to window.malagaBikeMap
+                    let window = web_sys::window().unwrap();
+                    js_sys::Reflect::set(
+                        &window,
+                        &"malagaBikeMap".into(),
+                        &JsValue::from(api)
+                    ).unwrap();
+
                     // Load GeoJSON data
                     match load_geojson(&url).await {
                         Ok(data) => {
@@ -198,23 +224,8 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                                 &user_location.read(),
                             );
 
-                            // Notify JavaScript API that data is loaded
-                            let window = web_sys::window().unwrap();
-                            if let Ok(api) = js_sys::Reflect::get(&window, &"malagaBikeMap".into())
-                            {
-                                if !api.is_undefined() {
-                                    // Call _setHasData(true) on the API object
-                                    if let Ok(set_has_data) =
-                                        js_sys::Reflect::get(&api, &"_setHasData".into())
-                                    {
-                                        if let Ok(func) =
-                                            set_has_data.dyn_into::<js_sys::Function>()
-                                        {
-                                            let _ = func.call1(&api, &JsValue::from(true));
-                                        }
-                                    }
-                                }
-                            }
+                            // Update API has_data flag (no need to recreate API)
+                            *has_data.borrow_mut() = true;
                         }
                         Err(e) => {
                             error.set(Some(format!("Failed to load GeoJSON: {}", e)));
