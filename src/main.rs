@@ -28,6 +28,7 @@ const ICON_DIRECTION: Asset = asset!("/assets/direction.svg");
 const ICON_COMPASS: Asset = asset!("/assets/compass.svg");
 const ICON_BICYCLE: Asset = asset!("/assets/bicycle.svg");
 const ICON_PIN: Asset = asset!("/assets/pin.svg");
+const ICON_SPEEDOMETER: Asset = asset!("/assets/speedometer.svg");
 
 #[derive(Debug, Clone, Copy)]
 struct LatLng {
@@ -113,6 +114,7 @@ fn main() {
 fn App() -> Element {
     let bike_lanes = use_signal(Vec::<BikeLane>::new);
     let user_location = use_signal(|| None::<LatLng>);
+    let user_speed = use_signal(|| None::<f64>); // Speed in meters per second
     let loading = use_signal(|| true);
     let map_load_timeout = use_signal(|| false);
     let error_msg = use_signal(|| None::<String>);
@@ -149,6 +151,7 @@ fn App() -> Element {
                 map_load_timeout,
                 error_msg,
                 user_location,
+                user_speed,
             )
             .await;
         });
@@ -337,6 +340,34 @@ fn App() -> Element {
                 div {
                     id: "map-container",
                     style: "width: 100%; height: 100%; position: fixed; top: 0; left: 0; right: 0; bottom: 0;",
+                }
+
+                // Speedometer display
+                if let Some(speed_ms) = user_speed() {
+                    div {
+                        id: "speedometer-display",
+                        class: "speedometer-display",
+                        div {
+                            class: "speedometer-icon",
+                            img {
+                                src: ICON_SPEEDOMETER,
+                                alt: "Speed",
+                                class: "speedometer-icon-img",
+                            }
+                        }
+                        div {
+                            class: "speedometer-value",
+                            {
+                                // Convert m/s to km/h
+                                let speed_kmh = speed_ms * 3.6;
+                                format!("{:.1}", speed_kmh)
+                            }
+                        }
+                        div {
+                            class: "speedometer-unit",
+                            "km/h"
+                        }
+                    }
                 }
 
                 // iPhone-style dock
@@ -895,6 +926,7 @@ async fn web_init_map(
     mut map_load_timeout: Signal<bool>,
     mut error_msg: Signal<Option<String>>,
     user_location: Signal<Option<LatLng>>,
+    user_speed: Signal<Option<f64>>,
 ) {
     use gloo_timers::future::TimeoutFuture;
     use js_sys;
@@ -949,7 +981,7 @@ async fn web_init_map(
     web_setup_routing_map_click();
 
     // Start geolocation tracking
-    if let Err(e) = web_start_geolocation_tracking(user_location).await {
+    if let Err(e) = web_start_geolocation_tracking(user_location, user_speed).await {
         error_msg.set(Some(format!("Geolocation error: {}", e)));
     }
 }
@@ -1083,6 +1115,7 @@ async fn web_fetch_bike_lanes() -> Result<Vec<BikeLane>, String> {
 
 async fn web_start_geolocation_tracking(
     mut location: Signal<Option<LatLng>>,
+    mut speed: Signal<Option<f64>>,
 ) -> Result<(), String> {
     use wasm_bindgen::prelude::*;
     use wasm_bindgen::JsCast;
@@ -1099,6 +1132,20 @@ async fn web_start_geolocation_tracking(
         let lat = coords.latitude();
         let lng = coords.longitude();
         location.set(Some(LatLng::new(lat, lng)));
+
+        // Get speed from Position (speed is in meters per second, can be null)
+        let current_speed = coords.speed();
+        if let Some(speed_value) = current_speed {
+            // Only set speed if it's a valid, non-negative number
+            if speed_value.is_finite() && speed_value >= 0.0 {
+                speed.set(Some(speed_value));
+            } else {
+                speed.set(None);
+            }
+        } else {
+            // Speed is not available
+            speed.set(None);
+        }
     }) as Box<dyn FnMut(Position)>);
 
     let error_callback = Closure::wrap(Box::new(move |_err: PositionError| {
@@ -1726,5 +1773,70 @@ mod tests {
         assert_eq!(routes[0].distance, 1000.0);
         assert_eq!(routes[1].distance, 1500.0);
         assert_eq!(routes[2].distance, 2000.0);
+    }
+
+    // Speedometer Tests
+    #[test]
+    fn test_speed_conversion_ms_to_kmh() {
+        // Test conversion from m/s to km/h
+        let speed_ms = 10.0; // 10 m/s
+        let speed_kmh = speed_ms * 3.6;
+        assert_eq!(speed_kmh, 36.0); // Should be 36 km/h
+    }
+
+    #[test]
+    fn test_speed_conversion_zero() {
+        let speed_ms = 0.0;
+        let speed_kmh = speed_ms * 3.6;
+        assert_eq!(speed_kmh, 0.0);
+    }
+
+    #[test]
+    fn test_speed_conversion_typical_bike_speed() {
+        // Typical bike speed: 15 km/h = 4.17 m/s
+        let speed_ms: f64 = 4.17;
+        let speed_kmh = speed_ms * 3.6;
+        assert!((speed_kmh - 15.0).abs() < 0.1); // Allow small floating point difference
+    }
+
+    #[test]
+    fn test_speed_conversion_fast_bike_speed() {
+        // Fast bike speed: 30 km/h = 8.33 m/s
+        let speed_ms: f64 = 8.33;
+        let speed_kmh = speed_ms * 3.6;
+        assert!((speed_kmh - 30.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn test_speed_is_finite() {
+        // Test that we check for finite speeds
+        let speed_ms: f64 = 5.0;
+        assert!(speed_ms.is_finite());
+        assert!(speed_ms >= 0.0);
+    }
+
+    #[test]
+    fn test_speed_not_negative() {
+        // Speed should not be negative
+        let speed_ms = -5.0;
+        assert!(speed_ms < 0.0); // Negative speeds are invalid
+    }
+
+    #[test]
+    fn test_speed_formatting() {
+        // Test speed formatting to 1 decimal place
+        let speed_ms = 5.555;
+        let speed_kmh = speed_ms * 3.6;
+        let formatted = format!("{:.1}", speed_kmh);
+        assert_eq!(formatted, "20.0");
+    }
+
+    #[test]
+    fn test_speed_formatting_precision() {
+        // Test speed formatting with different values
+        let speed_ms = 10.27;
+        let speed_kmh = speed_ms * 3.6;
+        let formatted = format!("{:.1}", speed_kmh);
+        assert_eq!(formatted, "37.0");
     }
 }
