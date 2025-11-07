@@ -121,8 +121,18 @@ fn App() -> Element {
     let mut show_list = use_signal(|| false);
     let mut show_search = use_signal(|| false);
     let mut search_query = use_signal(String::new);
-    let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 = nav, 2 = routing, 3 = tracking, 4 = history)
+    let mut active_button = use_signal(|| 0); // Track active button (0 = none, 1 = nav, 2 = routing, 3 = history)
     let mut previous_button = use_signal(|| 0); // Track previous button for animations
+
+    // App mode state
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum AppMode {
+        None,
+        RouteSelection,
+        Movement,
+        Paused,
+    }
+    let mut app_mode = use_signal(|| AppMode::None);
 
     // Routing modal state
     let mut show_routing = use_signal(|| false);
@@ -226,7 +236,7 @@ fn App() -> Element {
         callback.forget();
     });
 
-    // Listen for map clicks when routing modal is open
+    // Listen for map clicks to open routing modal
     use_effect(move || {
         use wasm_bindgen::prelude::*;
         use wasm_bindgen::JsCast;
@@ -247,6 +257,26 @@ fn App() -> Element {
                     .and_then(|v| v.as_f64())
                     .unwrap_or(0.0);
 
+                // Open routing modal if not already open
+                if !show_routing() {
+                    show_routing.set(true);
+                    app_mode.set(AppMode::RouteSelection);
+                    active_button.set(2);
+                    show_search.set(false);
+                    show_list.set(false);
+                    modal_collapsed.set(false);
+
+                    // Set from location to current location if available
+                    if let Some(loc) = user_location() {
+                        routing_from.set(Some(RoutingLocation {
+                            address: "Current Location".to_string(),
+                            lat: loc.lat,
+                            lng: loc.lng,
+                        }));
+                    }
+                }
+
+                // Set destination from clicked location
                 routing_to.set(Some(RoutingLocation {
                     address: format!("{:.4}, {:.4}", lat, lng),
                     lat,
@@ -370,134 +400,199 @@ fn App() -> Element {
                     }
                 }
 
-                // iPhone-style dock
+                // iPhone-style dock with two sections
                 div {
                     id: "dock-container",
                     "data-active": "{active_button()}",
                     "data-previous": "{previous_button()}",
-                    button {
-                        id: "nav-button",
-                        class: "dock-button",
-                        "data-active": if active_button() == 1 { "true" } else { "false" },
-                        onclick: move |_| {
-                            previous_button.set(active_button());
-                            active_button.set(1);
-                            show_list.set(false);
-                            show_search.set(!show_search());
-                        },
-                        img {
-                            src: ICON_NAV,
-                            alt: "Navigate",
-                            class: "dock-icon",
-                        }
-                    }
-                    button {
-                        id: "drawer-button",
-                        class: "dock-button",
-                        "data-active": if active_button() == 2 { "true" } else { "false" },
-                        onclick: move |_| {
-                            previous_button.set(active_button());
-                            active_button.set(2);
-                            show_search.set(false);
-                            show_list.set(false);
-                            show_routing.set(!show_routing());
-                            if show_routing() {
-                                modal_collapsed.set(false);
-                                // Set from location to current location if available
-                                if let Some(loc) = user_location() {
-                                    routing_from.set(Some(RoutingLocation {
-                                        address: "Current Location".to_string(),
-                                        lat: loc.lat,
-                                        lng: loc.lng,
-                                    }));
-                                }
-                            }
-                        },
-                        img {
-                            src: ICON_ROUTE,
-                            alt: "Routes",
-                            class: "dock-icon",
-                        }
-                    }
+                    "data-mode": match app_mode() {
+                        AppMode::None => "none",
+                        AppMode::RouteSelection => "route-selection",
+                        AppMode::Movement => "movement",
+                        AppMode::Paused => "paused",
+                    },
 
-                    // Route tracking button
-                    button {
-                        id: "tracking-button",
-                        class: "dock-button",
-                        "data-active": if active_button() == 3 { "true" } else { "false" },
-                        onclick: move |_| {
-                            if is_tracking() {
-                                // Stop tracking
-                                web_stop_route_tracking();
-                                is_tracking.set(false);
-                                active_button.set(0);
-                            } else {
-                                // Start tracking
-                                web_start_route_tracking();
-                                is_tracking.set(true);
+                    // Left section: Permanent buttons
+                    div {
+                        class: "dock-section dock-section-permanent",
+
+                        // Search button
+                        button {
+                            id: "nav-button",
+                            class: "dock-button",
+                            "data-active": if active_button() == 1 { "true" } else { "false" },
+                            onclick: move |_| {
+                                previous_button.set(active_button());
+                                active_button.set(1);
+                                show_list.set(false);
+                                show_search.set(!show_search());
+                            },
+                            img {
+                                src: ICON_NAV,
+                                alt: "Navigate",
+                                class: "dock-icon",
+                            }
+                        }
+
+                        // Route button
+                        button {
+                            id: "drawer-button",
+                            class: "dock-button",
+                            "data-active": if active_button() == 2 { "true" } else { "false" },
+                            onclick: move |_| {
+                                previous_button.set(active_button());
+                                active_button.set(2);
+                                show_search.set(false);
+                                show_list.set(false);
+                                show_routing.set(!show_routing());
+                                if show_routing() {
+                                    modal_collapsed.set(false);
+                                    app_mode.set(AppMode::RouteSelection);
+                                    // Set from location to current location if available
+                                    if let Some(loc) = user_location() {
+                                        routing_from.set(Some(RoutingLocation {
+                                            address: "Current Location".to_string(),
+                                            lat: loc.lat,
+                                            lng: loc.lng,
+                                        }));
+                                    }
+                                }
+                            },
+                            img {
+                                src: ICON_ROUTE,
+                                alt: "Routes",
+                                class: "dock-icon",
+                            }
+                        }
+
+                        // History button
+                        button {
+                            id: "history-button",
+                            class: "dock-button",
+                            "data-active": if active_button() == 3 { "true" } else { "false" },
+                            onclick: move |_| {
                                 previous_button.set(active_button());
                                 active_button.set(3);
                                 show_search.set(false);
                                 show_list.set(false);
                                 show_routing.set(false);
-                            }
-                        },
-                        img {
-                            src: if is_tracking() { ICON_STOP } else { ICON_RECORD },
-                            alt: if is_tracking() { "Stop Tracking" } else { "Start Tracking" },
-                            class: "dock-icon",
-                        }
-                    }
+                                show_history.set(!show_history());
 
-                    // History button
-                    button {
-                        id: "history-button",
-                        class: "dock-button",
-                        "data-active": if active_button() == 4 { "true" } else { "false" },
-                        onclick: move |_| {
-                            previous_button.set(active_button());
-                            active_button.set(4);
-                            show_search.set(false);
-                            show_list.set(false);
-                            show_routing.set(false);
-                            show_history.set(!show_history());
-
-                            // Update saved routes count when opening history
-                            if show_history() {
-                                let count = web_get_saved_routes_count();
-                                saved_routes_count.set(count);
-                            }
-                        },
-                        img {
-                            src: ICON_HISTORY,
-                            alt: "Route History",
-                            class: "dock-icon",
-                        }
-                    }
-
-                    // Erase button (shown when route is selected)
-                    if selected_route_index().is_some() {
-                        button {
-                            id: "erase-button",
-                            class: "dock-button",
-                            onclick: move |_| {
-                                // Clear route
-                                selected_route_index.set(None);
-                                calculated_routes.set(Vec::new());
-                                routing_from.set(None);
-                                routing_to.set(None);
-                                routing_from_query.set(String::new());
-                                routing_to_query.set(String::new());
-                                modal_collapsed.set(false);
-                                show_routing.set(false);
-                                active_button.set(0);
-                                // Clear route from map
-                                web_clear_route();
+                                // Update saved routes count when opening history
+                                if show_history() {
+                                    let count = web_get_saved_routes_count();
+                                    saved_routes_count.set(count);
+                                }
                             },
                             img {
-                                src: ICON_ERASER,
-                                alt: "Clear Route",
+                                src: ICON_HISTORY,
+                                alt: "Route History",
                                 class: "dock-icon",
+                            }
+                        }
+                    }
+
+                    // Right section: Mode-specific buttons
+                    div {
+                        class: "dock-section dock-section-mode",
+
+                        // Route selection mode buttons
+                        if app_mode() == AppMode::RouteSelection && selected_route_index().is_some() {
+                            // Confirm button
+                            button {
+                                id: "confirm-button",
+                                class: "dock-button mode-button",
+                                onclick: move |_| {
+                                    // Start tracking with selected route
+                                    web_start_route_tracking();
+                                    is_tracking.set(true);
+                                    app_mode.set(AppMode::Movement);
+                                    show_routing.set(false);
+                                },
+                                "✓"
+                            }
+
+                            // Reset button
+                            button {
+                                id: "reset-button",
+                                class: "dock-button mode-button",
+                                onclick: move |_| {
+                                    // Clear route and close modal
+                                    selected_route_index.set(None);
+                                    calculated_routes.set(Vec::new());
+                                    routing_to.set(None);
+                                    modal_collapsed.set(false);
+                                    show_routing.set(false);
+                                    app_mode.set(AppMode::None);
+                                    active_button.set(0);
+                                    // Clear route from map
+                                    web_clear_route();
+                                },
+                                "↺"
+                            }
+                        }
+
+                        // Movement mode buttons
+                        if app_mode() == AppMode::Movement {
+                            // Pause button
+                            button {
+                                id: "pause-button",
+                                class: "dock-button mode-button",
+                                onclick: move |_| {
+                                    web_pause_route_tracking();
+                                    app_mode.set(AppMode::Paused);
+                                },
+                                "⏸"
+                            }
+
+                            // Stop button
+                            button {
+                                id: "stop-button",
+                                class: "dock-button mode-button",
+                                onclick: move |_| {
+                                    // Stop tracking and show journey info
+                                    web_stop_route_tracking();
+                                    is_tracking.set(false);
+                                    app_mode.set(AppMode::None);
+                                    active_button.set(0);
+                                },
+                                img {
+                                    src: ICON_STOP,
+                                    alt: "Stop",
+                                    class: "dock-icon",
+                                }
+                            }
+                        }
+
+                        // Paused mode button
+                        if app_mode() == AppMode::Paused {
+                            // Resume button
+                            button {
+                                id: "resume-button",
+                                class: "dock-button mode-button",
+                                onclick: move |_| {
+                                    web_resume_route_tracking();
+                                    app_mode.set(AppMode::Movement);
+                                },
+                                "▶"
+                            }
+
+                            // Stop button (also available in paused mode)
+                            button {
+                                id: "stop-button",
+                                class: "dock-button mode-button",
+                                onclick: move |_| {
+                                    // Stop tracking and show journey info
+                                    web_stop_route_tracking();
+                                    is_tracking.set(false);
+                                    app_mode.set(AppMode::None);
+                                    active_button.set(0);
+                                },
+                                img {
+                                    src: ICON_STOP,
+                                    alt: "Stop",
+                                    class: "dock-icon",
+                                }
                             }
                         }
                     }
@@ -632,16 +727,6 @@ fn App() -> Element {
                         div {
                             class: "routing-inputs",
                             style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0; position: relative;",
-
-                            // Close button
-                            button {
-                                class: "routing-close-btn",
-                                onclick: move |_| {
-                                    show_routing.set(false);
-                                    active_button.set(0);
-                                },
-                                "×"
-                            }
 
                             // From input
                             div {
@@ -1293,6 +1378,24 @@ fn web_get_saved_routes_count() -> usize {
         .and_then(|routes| routes.dyn_into::<js_sys::Array>().ok())
         .map(|arr| arr.length() as usize)
         .unwrap_or(0)
+}
+
+fn web_pause_route_tracking() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"pauseRouteTracking".into()).and_then(|pause_fn| {
+        js_sys::Reflect::apply(&pause_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_resume_route_tracking() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"resumeRouteTracking".into()).and_then(|resume_fn| {
+        js_sys::Reflect::apply(&resume_fn.into(), &window, &js_sys::Array::new())
+    });
 }
 
 #[cfg(test)]
