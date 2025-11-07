@@ -1683,7 +1683,7 @@ mod tests {
     fn test_speed_not_negative() {
         // Speed should not be negative
         let speed_ms = -5.0;
-        assert!(!(speed_ms >= 0.0)); // This should be false
+        assert!(speed_ms < 0.0); // Negative speeds are invalid
     }
 
     #[test]
