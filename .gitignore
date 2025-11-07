@@ -18,7 +18,9 @@ Thumbs.db
 # Dioxus
 dist/
 
-# Node.js / Jest
+# Node.js / Jest / Playwright
 node_modules/
 coverage/
 *.log
+test-results/
+playwright-report/
