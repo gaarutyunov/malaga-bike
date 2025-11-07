@@ -126,6 +126,7 @@ fn App() -> Element {
     let mut calculated_routes = use_signal(Vec::<RouteInfo>::new);
     let mut selected_route_index = use_signal(|| None::<usize>);
     let mut modal_collapsed = use_signal(|| false);
+    let mut is_navigating = use_signal(|| false);
 
     // Initialize map and load bike lanes
     use_effect(move || {
@@ -332,53 +333,73 @@ fn App() -> Element {
                     id: "dock-container",
                     "data-active": "{active_button()}",
                     "data-previous": "{previous_button()}",
-                    button {
-                        id: "nav-button",
-                        class: "dock-button",
-                        "data-active": if active_button() == 1 { "true" } else { "false" },
-                        onclick: move |_| {
-                            previous_button.set(active_button());
-                            active_button.set(1);
-                            show_list.set(false);
-                            show_search.set(!show_search());
-                        },
-                        img {
-                            src: ICON_NAV,
-                            alt: "Navigate",
-                            class: "dock-icon",
-                        }
-                    }
-                    button {
-                        id: "drawer-button",
-                        class: "dock-button",
-                        "data-active": if active_button() == 2 { "true" } else { "false" },
-                        onclick: move |_| {
-                            previous_button.set(active_button());
-                            active_button.set(2);
-                            show_search.set(false);
-                            show_list.set(false);
-                            show_routing.set(!show_routing());
-                            if show_routing() {
-                                modal_collapsed.set(false);
-                                // Set from location to current location if available
-                                if let Some(loc) = user_location() {
-                                    routing_from.set(Some(RoutingLocation {
-                                        address: "Current Location".to_string(),
-                                        lat: loc.lat,
-                                        lng: loc.lng,
-                                    }));
-                                }
+
+                    // Show normal buttons when no route is selected
+                    if selected_route_index().is_none() {
+                        button {
+                            id: "nav-button",
+                            class: "dock-button",
+                            "data-active": if active_button() == 1 { "true" } else { "false" },
+                            onclick: move |_| {
+                                previous_button.set(active_button());
+                                active_button.set(1);
+                                show_list.set(false);
+                                show_search.set(!show_search());
+                            },
+                            img {
+                                src: ICON_NAV,
+                                alt: "Navigate",
+                                class: "dock-icon",
                             }
-                        },
-                        img {
-                            src: ICON_ROUTE,
-                            alt: "Routes",
-                            class: "dock-icon",
+                        }
+                        button {
+                            id: "drawer-button",
+                            class: "dock-button",
+                            "data-active": if active_button() == 2 { "true" } else { "false" },
+                            onclick: move |_| {
+                                previous_button.set(active_button());
+                                active_button.set(2);
+                                show_search.set(false);
+                                show_list.set(false);
+                                show_routing.set(!show_routing());
+                                if show_routing() {
+                                    modal_collapsed.set(false);
+                                    // Set from location to current location if available
+                                    if let Some(loc) = user_location() {
+                                        routing_from.set(Some(RoutingLocation {
+                                            address: "Current Location".to_string(),
+                                            lat: loc.lat,
+                                            lng: loc.lng,
+                                        }));
+                                    }
+                                }
+                            },
+                            img {
+                                src: ICON_ROUTE,
+                                alt: "Routes",
+                                class: "dock-icon",
+                            }
                         }
                     }
 
-                    // Erase button (shown when route is selected)
+                    // Show go and erase buttons when route is selected
                     if selected_route_index().is_some() {
+                        button {
+                            id: "go-button",
+                            class: "dock-button",
+                            "data-active": if is_navigating() { "true" } else { "false" },
+                            onclick: move |_| {
+                                // Start navigation
+                                is_navigating.set(true);
+                                show_routing.set(false);
+                                active_button.set(3);
+                            },
+                            img {
+                                src: ICON_LOCATION,
+                                alt: "Start Navigation",
+                                class: "dock-icon",
+                            }
+                        }
                         button {
                             id: "erase-button",
                             class: "dock-button",
@@ -392,6 +413,7 @@ fn App() -> Element {
                                 routing_to_query.set(String::new());
                                 modal_collapsed.set(false);
                                 show_routing.set(false);
+                                is_navigating.set(false);
                                 active_button.set(0);
                                 // Clear route from map
                                 web_clear_route();
@@ -698,6 +720,49 @@ fn App() -> Element {
                                         "border-top: 8px solid rgba(0,0,0,0.6); transform: rotate(0deg);"
                                     } else {
                                         "border-bottom: 8px solid rgba(0,0,0,0.6); transform: rotate(180deg);"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Navigation Modal (compact, top-left corner)
+                if is_navigating() {
+                    if let Some(route_idx) = selected_route_index() {
+                        if let Some(route) = calculated_routes().get(route_idx) {
+                            div {
+                                id: "navigation-modal",
+                                class: "navigation-modal",
+
+                                div {
+                                    style: "display: flex; flex-direction: column; gap: 8px;",
+
+                                    // Distance info
+                                    div {
+                                        style: "display: flex; justify-content: space-between; align-items: center;",
+                                        div {
+                                            style: "font-size: 24px; font-weight: 700; color: rgba(0,0,0,0.9);",
+                                            {
+                                                if route.distance >= 1000.0 {
+                                                    format!("{:.1} km", route.distance / 1000.0)
+                                                } else {
+                                                    format!("{:.0} m", route.distance)
+                                                }
+                                            }
+                                        }
+                                        div {
+                                            style: "font-size: 14px; color: rgba(0,0,0,0.6);",
+                                            "{route.duration_minutes:.0} min"
+                                        }
+                                    }
+
+                                    // Destination info
+                                    if let Some(to_loc) = routing_to() {
+                                        div {
+                                            style: "font-size: 12px; color: rgba(0,0,0,0.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;",
+                                            "To: {to_loc.address}"
+                                        }
                                     }
                                 }
                             }

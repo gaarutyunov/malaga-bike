@@ -901,3 +901,43 @@ button.dock-button[data-active="true"]:hover .dock-icon {
     background: color-mix(in srgb, white 55%, transparent) !important;
 }
 
+/* Navigation Modal - Compact top-left display */
+.navigation-modal {
+    position: fixed !important;
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+    left: calc(20px + env(safe-area-inset-left, 0px)) !important;
+    z-index: 900 !important;
+    padding: 16px 20px !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    border-radius: 20px !important;
+    box-shadow:
+        inset 0px 1px 0px 0px color-mix(in srgb, white 50%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 6px 16px 0px color-mix(in srgb, black 16%, transparent) !important;
+    width: min(280px, calc(100vw - 200px)) !important;
+    max-width: 280px !important;
+    animation: slideInFromLeft 0.3s ease-out !important;
+}
+
+@keyframes slideInFromLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Ensure navigation modal doesn't overlap with top-right controls */
+@media (max-width: 768px) {
+    .navigation-modal {
+        width: min(240px, calc(100vw - 160px)) !important;
+        max-width: 240px !important;
+    }
+}
+
