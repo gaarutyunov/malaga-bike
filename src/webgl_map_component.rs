@@ -8,24 +8,24 @@ use web_sys::HtmlCanvasElement;
 use crate::map_data::{load_geojson, GeoJSON};
 use crate::webgl_renderer::WebGLRenderer;
 
+// Thread-local storage for API instance
+thread_local! {
+    static GLOBAL_API: RefCell<Option<WebGLMapAPI>> = RefCell::new(None);
+}
+
 // Global function for Playwright tests to update user marker
 #[wasm_bindgen]
 pub fn updateUserMarker(_map_id: String, lat: f32, lng: f32) {
-    // Get the API from window and call setUserLocation
-    if let Some(window) = web_sys::window() {
-        if let Ok(api) = js_sys::Reflect::get(&window, &"malagaBikeMap".into()) {
-            if let Ok(api_obj) = api.dyn_into::<WebGLMapAPI>() {
-                // This is tricky because we can't mutate the API object directly
-                // Instead, we need to get the renderer and update it
-                let mut api_mut = api_obj;
-                api_mut.set_user_location(lat, lng);
-            }
+    GLOBAL_API.with(|api| {
+        if let Some(api_instance) = api.borrow_mut().as_mut() {
+            api_instance.set_user_location(lat, lng);
         }
-    }
+    });
 }
 
 // Create JavaScript-accessible API
 #[wasm_bindgen]
+#[derive(Clone)]
 pub struct WebGLMapAPI {
     renderer: Rc<RefCell<WebGLRenderer>>,
     has_data: Rc<RefCell<bool>>,
@@ -196,6 +196,11 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                         user_location: Rc::new(RefCell::new(None)),
                         location_follow_enabled: Rc::new(RefCell::new(false)),
                     };
+
+                    // Store in thread_local for updateUserMarker function
+                    GLOBAL_API.with(|global| {
+                        *global.borrow_mut() = Some(api.clone());
+                    });
 
                     // Expose to window.malagaBikeMap
                     let window = web_sys::window().unwrap();
