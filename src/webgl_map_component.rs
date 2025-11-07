@@ -198,78 +198,23 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                                 &user_location.read(),
                             );
 
-                            // Expose global API for tests
-                            let api = WebGLMapAPI {
-                                renderer: renderer_rc.clone(),
-                                has_data: true,
-                                user_location: None,
-                                location_follow_enabled: false,
-                            };
-
-                            // Store API in global scope
+                            // Notify JavaScript API that data is loaded
                             let window = web_sys::window().unwrap();
-                            js_sys::Reflect::set(
-                                &window,
-                                &"malagaBikeMap".into(),
-                                &JsValue::from(api),
-                            )
-                            .unwrap();
-
-                            // Set location follow flag
-                            js_sys::Reflect::set(
-                                &window,
-                                &"malagaBikeLocationFollowEnabled".into(),
-                                &JsValue::from(false),
-                            )
-                            .unwrap();
-
-                            // Set initial user location (Malaga center)
-                            let user_loc = js_sys::Object::new();
-                            js_sys::Reflect::set(&user_loc, &"lat".into(), &36.7213.into())
-                                .unwrap();
-                            js_sys::Reflect::set(&user_loc, &"lng".into(), &(-4.4214).into())
-                                .unwrap();
-                            js_sys::Reflect::set(
-                                &window,
-                                &"malagaBikeUserLocation".into(),
-                                &user_loc.into(),
-                            )
-                            .unwrap();
-
-                            // Create global updateUserMarker function for tests
-                            let closure = Closure::wrap(Box::new(
-                                move |_map_id: String, lat: f32, lng: f32| {
-                                    let window = web_sys::window().unwrap();
-                                    if let Ok(api) =
-                                        js_sys::Reflect::get(&window, &"malagaBikeMap".into())
+                            if let Ok(api) = js_sys::Reflect::get(&window, &"malagaBikeMap".into())
+                            {
+                                if !api.is_undefined() {
+                                    // Call _setHasData(true) on the API object
+                                    if let Ok(set_has_data) =
+                                        js_sys::Reflect::get(&api, &"_setHasData".into())
                                     {
-                                        if !api.is_undefined() && !api.is_null() {
-                                            let _ = js_sys::Reflect::get(
-                                                &api,
-                                                &"setUserLocation".into(),
-                                            )
-                                            .and_then(|func| {
-                                                if let Ok(func) =
-                                                    func.dyn_into::<js_sys::Function>()
-                                                {
-                                                    func.call2(&api, &lat.into(), &lng.into())
-                                                } else {
-                                                    Ok(JsValue::UNDEFINED)
-                                                }
-                                            });
+                                        if let Ok(func) =
+                                            set_has_data.dyn_into::<js_sys::Function>()
+                                        {
+                                            let _ = func.call1(&api, &JsValue::from(true));
                                         }
                                     }
-                                },
-                            )
-                                as Box<dyn Fn(String, f32, f32)>);
-
-                            js_sys::Reflect::set(
-                                &window,
-                                &"updateUserMarker".into(),
-                                closure.as_ref().unchecked_ref(),
-                            )
-                            .unwrap();
-                            closure.forget();
+                                }
+                            }
                         }
                         Err(e) => {
                             error.set(Some(format!("Failed to load GeoJSON: {}", e)));

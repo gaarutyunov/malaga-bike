@@ -1,6 +1,9 @@
 use crate::webgl_map_component::WebGLMap;
 use dioxus::prelude::*;
 
+// WebGL Map API JavaScript
+const WEBGL_MAP_API_JS: Asset = asset!("/assets/webgl-map-api.js");
+
 // Demo app for WebGL renderer
 #[component]
 pub fn WebGLDemo() -> Element {
@@ -9,6 +12,9 @@ pub fn WebGLDemo() -> Element {
             name: "viewport",
             content: "width=device-width, initial-scale=1.0"
         }
+
+        // Load WebGL Map API for Playwright tests
+        document::Script { src: WEBGL_MAP_API_JS }
 
         style {
             r#"
