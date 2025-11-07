@@ -1240,14 +1240,12 @@ fn web_get_saved_routes_count() -> usize {
     use wasm_bindgen::JsCast;
 
     let window = web_sys::window().expect("no global window exists");
-    let result = js_sys::Reflect::get(&window, &"getSavedRoutes".into())
+    js_sys::Reflect::get(&window, &"getSavedRoutes".into())
         .and_then(|get_fn| js_sys::Reflect::apply(&get_fn.into(), &window, &js_sys::Array::new()))
         .ok()
         .and_then(|routes| routes.dyn_into::<js_sys::Array>().ok())
         .map(|arr| arr.length() as usize)
-        .unwrap_or(0);
-
-    result
+        .unwrap_or(0)
 }
 
 #[cfg(test)]
