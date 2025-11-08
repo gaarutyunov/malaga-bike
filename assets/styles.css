@@ -101,7 +101,7 @@ html, body {
     height: 100% !important;
 }
 
-/* iPhone Dock - Dark Liquid Glass */
+/* iPhone Dock - Dark Liquid Glass with Two Sections */
 #dock-container {
     position: fixed !important;
     bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
@@ -111,7 +111,7 @@ html, body {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 8px !important;
+    gap: 0 !important;
     padding: 12px !important;
     border-radius: 24px !important;
     background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
@@ -130,6 +130,46 @@ html, body {
     touch-action: manipulation !important;
     user-select: none !important;
     -webkit-user-select: none !important;
+}
+
+/* Dock Sections */
+.dock-section {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.dock-section-permanent {
+    padding-right: 0 !important;
+}
+
+.dock-section-mode {
+    padding-left: 0 !important;
+}
+
+/* Separator between dock sections (macOS-style) */
+.dock-section-permanent::after {
+    content: '' !important;
+    display: block !important;
+    width: 1px !important;
+    height: 40px !important;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        color-mix(in srgb, white 30%, transparent) 20%,
+        color-mix(in srgb, black 30%, transparent) 80%,
+        transparent 100%
+    ) !important;
+    margin: 0 8px !important;
+    opacity: 0 !important;
+    transition: opacity 0.3s ease !important;
+}
+
+/* Show separator when mode buttons are present */
+#dock-container[data-mode="route-selection"] .dock-section-permanent::after,
+#dock-container[data-mode="movement"] .dock-section-permanent::after,
+#dock-container[data-mode="paused"] .dock-section-permanent::after {
+    opacity: 1 !important;
 }
 
 /* Sliding indicator for active button */
@@ -240,6 +280,24 @@ button.dock-button[data-active="true"] .dock-icon {
 
 button.dock-button[data-active="true"]:hover .dock-icon {
     filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.85) !important;
+}
+
+/* Mode-specific buttons styling */
+.dock-button.mode-button {
+    font-size: 24px !important;
+    line-height: 1 !important;
+    animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 /* Modal Overlay - No Blur */

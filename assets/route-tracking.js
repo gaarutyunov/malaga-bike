@@ -4,11 +4,14 @@
     // Route tracking state
     window.malagaBikeRouteTracking = {
         isTracking: false,
+        isPaused: false,
         currentRoute: null,
         trackedPoints: [],
         startTime: null,
         totalDistance: 0,
-        watchId: null
+        watchId: null,
+        pausedTime: 0,
+        lastPauseStart: null
     };
 
     // Route replay state
@@ -48,9 +51,12 @@
 
         // Initialize tracking state
         tracking.isTracking = true;
+        tracking.isPaused = false;
         tracking.startTime = Date.now();
         tracking.trackedPoints = [];
         tracking.totalDistance = 0;
+        tracking.pausedTime = 0;
+        tracking.lastPauseStart = null;
         tracking.currentRoute = {
             id: Date.now().toString(),
             startTime: tracking.startTime,
@@ -87,7 +93,7 @@
     function handlePositionUpdate(position) {
         const tracking = window.malagaBikeRouteTracking;
 
-        if (!tracking.isTracking) return;
+        if (!tracking.isTracking || tracking.isPaused) return;
 
         const point = {
             lat: position.coords.latitude,
@@ -151,7 +157,12 @@
 
         // Finalize route data
         const endTime = Date.now();
-        const duration = endTime - tracking.startTime;
+        // If currently paused, add the current pause duration
+        let totalPausedTime = tracking.pausedTime;
+        if (tracking.isPaused && tracking.lastPauseStart) {
+            totalPausedTime += endTime - tracking.lastPauseStart;
+        }
+        const duration = endTime - tracking.startTime - totalPausedTime;
         const distance = tracking.totalDistance;
         const averageSpeed = duration > 0 ? (distance / (duration / 1000)) : 0;
 
@@ -172,10 +183,13 @@
 
         // Reset tracking state
         tracking.isTracking = false;
+        tracking.isPaused = false;
         tracking.currentRoute = null;
         tracking.trackedPoints = [];
         tracking.totalDistance = 0;
         tracking.startTime = null;
+        tracking.pausedTime = 0;
+        tracking.lastPauseStart = null;
 
         // Clear progressive route from map
         clearProgressiveRoute();
@@ -184,6 +198,61 @@
         window.dispatchEvent(new CustomEvent('trackingStopped', { detail: { route } }));
 
         return route;
+    };
+
+    /**
+     * Pause route tracking
+     */
+    window.pauseRouteTracking = function() {
+        console.log('Pausing route tracking...');
+
+        const tracking = window.malagaBikeRouteTracking;
+
+        if (!tracking.isTracking) {
+            console.warn('No route tracking in progress');
+            return;
+        }
+
+        if (tracking.isPaused) {
+            console.warn('Route tracking already paused');
+            return;
+        }
+
+        tracking.isPaused = true;
+        tracking.lastPauseStart = Date.now();
+
+        console.log('Route tracking paused');
+        window.dispatchEvent(new CustomEvent('trackingPaused'));
+    };
+
+    /**
+     * Resume route tracking
+     */
+    window.resumeRouteTracking = function() {
+        console.log('Resuming route tracking...');
+
+        const tracking = window.malagaBikeRouteTracking;
+
+        if (!tracking.isTracking) {
+            console.warn('No route tracking in progress');
+            return;
+        }
+
+        if (!tracking.isPaused) {
+            console.warn('Route tracking not paused');
+            return;
+        }
+
+        // Add the pause duration to total paused time
+        if (tracking.lastPauseStart) {
+            tracking.pausedTime += Date.now() - tracking.lastPauseStart;
+            tracking.lastPauseStart = null;
+        }
+
+        tracking.isPaused = false;
+
+        console.log('Route tracking resumed');
+        window.dispatchEvent(new CustomEvent('trackingResumed'));
     };
 
     /**

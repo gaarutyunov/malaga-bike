@@ -37,7 +37,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await expect(controls.first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("route is calculated when pin is dropped", async ({ page }) => {
+  test("routing modal opens when map is clicked", async ({ page }) => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
@@ -45,44 +45,26 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
     await page.waitForTimeout(5000);
 
-    // Open search modal
-    const navButton = page.locator("#nav-button");
-    await expect(navButton).toBeVisible({ timeout: 10000 });
-    await navButton.click();
-
-    // Wait for search modal to appear
-    const searchModal = page.locator(".bike-lanes-modal");
-    await expect(searchModal).toBeVisible({ timeout: 5000 });
-
-    // Enter search query for target location
-    const searchInput = page.locator("#search-input");
-    await searchInput.fill("Calle Larios");
-
-    // Wait for search results
+    // Click on the map to open routing modal
+    await mapContainer.click({ position: { x: 300, y: 300 } });
     await page.waitForTimeout(1000);
 
-    // Select first result if available
-    const firstResult = page.locator("#search-results .search-result-item").first();
-    const hasResults = await firstResult.isVisible().catch(() => false);
+    // Verify routing modal appears
+    const routingModal = page.locator(".routing-modal");
+    await expect(routingModal).toBeVisible({ timeout: 5000 });
 
-    if (hasResults) {
-      await firstResult.click();
+    // Verify modal has "From" and "To" fields
+    const fromField = page.locator("text=From");
+    await expect(fromField).toBeVisible({ timeout: 2000 });
 
-      // Wait for route calculation
-      await page.waitForTimeout(2000);
+    const toField = page.locator("text=To");
+    await expect(toField).toBeVisible({ timeout: 2000 });
 
-      // Verify route was calculated by checking for highlighted route
-      const routeCalculated = await page.evaluate(() => {
-        const map = window.malagaBikeMap;
-        if (!map) return false;
-
-        // Check if route layer exists and is visible
-        const layer = map.getLayer('selected-route');
-        return layer !== undefined;
-      });
-
-      expect(routeCalculated).toBe(true);
-    }
+    // Verify routing mode is enabled
+    const routingModeEnabled = await page.evaluate(() => {
+      return window.routingModalOpen === true;
+    });
+    expect(routingModeEnabled).toBe(true);
   });
 
   test("when location changes the screen position updates", async ({ page }) => {

@@ -33,9 +33,6 @@
     if (!window.malagaBikeZoomOutButton) {
         window.malagaBikeZoomOutButton = null;
     }
-    if (!window.malagaBikeResetButton) {
-        window.malagaBikeResetButton = null;
-    }
 
     // Function to set active control button
     window.setActiveControlButton = function(button) {
@@ -43,8 +40,7 @@
         const allButtons = [
             window.malagaBikeZoomInButton,
             window.malagaBikeZoomOutButton,
-            window.malagaBikeLocationButton,
-            window.malagaBikeResetButton
+            window.malagaBikeLocationButton
         ];
         allButtons.forEach(function(btn) {
             if (btn) {
@@ -138,33 +134,9 @@
             window.malagaBikeLocationButton = locationButton;
             window.malagaBikeLocationIcon = locationIcon;
 
-            // Reset Button
-            const resetButton = document.createElement('button');
-            resetButton.className = 'glass-control-button reset-button';
-            resetButton.type = 'button';
-            resetButton.setAttribute('aria-label', 'Reset route selection');
-            resetButton.style.setProperty('display', 'none', 'important'); // Initially hidden
-
-            const resetIcon = document.createElement('img');
-            resetIcon.src = window.assetPaths.eraser;
-            resetIcon.alt = 'Reset';
-            resetIcon.style.width = '18px';
-            resetIcon.style.height = '18px';
-            resetIcon.style.filter = 'invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.5)';
-            resetIcon.style.pointerEvents = 'none';
-            resetButton.appendChild(resetIcon);
-
-            resetButton.onclick = function() {
-                window.resetRouteSelection();
-            };
-
-            // Store button reference globally
-            window.malagaBikeResetButton = resetButton;
-
             this._container.appendChild(zoomInButton);
             this._container.appendChild(zoomOutButton);
             this._container.appendChild(locationButton);
-            this._container.appendChild(resetButton);
 
             // Store container reference globally
             window.malagaBikeControlsDock = this._container;
@@ -445,21 +417,6 @@
                                 if (routeLanes && routeLanes.length > 0) {
                                     // Display the route on the map
                                     displayLaneRoute(map, routeLanes);
-
-                                    // Show reset button with animation
-                                    if (window.malagaBikeResetButton) {
-                                        // Remove animation class first to reset
-                                        window.malagaBikeResetButton.classList.remove('reset-button-animate');
-
-                                        // Show button
-                                        window.malagaBikeResetButton.style.setProperty('display', 'flex', 'important');
-
-                                        // Trigger reflow to restart animation
-                                        void window.malagaBikeResetButton.offsetWidth;
-
-                                        // Add animation class
-                                        window.malagaBikeResetButton.classList.add('reset-button-animate');
-                                    }
                                 } else {
                                     console.warn('No route found between selected lanes');
                                 }
@@ -523,9 +480,9 @@
                         map.getCanvas().style.cursor = '';
                     });
 
-                    // Add click handler on the map to place a pin
+                    // Add click handler on the map to open routing modal
                     map.on('click', function(e) {
-                        // Don't place pin if clicking on a bike lane
+                        // Don't open modal if clicking on a bike lane
                         const features = map.queryRenderedFeatures(e.point, { layers: ['bike-lanes-layer'] });
                         if (features.length > 0) {
                             return; // Let the bike lane click handler handle this
@@ -533,6 +490,15 @@
 
                         const lngLat = e.lngLat;
                         console.log(`Map clicked at: [${lngLat.lng}, ${lngLat.lat}]`);
+
+                        // Dispatch event to open routing modal with this destination
+                        const event = new CustomEvent('mapClickedForRouting', {
+                            detail: {
+                                lng: lngLat.lng,
+                                lat: lngLat.lat
+                            }
+                        });
+                        window.dispatchEvent(event);
 
                         // Convert WGS84 to UTM for API call
                         proj4.defs('EPSG:25830', '+proj=utm +zone=30 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs');
@@ -1290,7 +1256,7 @@
         }
     };
 
-    // Function to reset route selection
+    // Function to reset route selection (now handled by Rust UI)
     window.resetRouteSelection = function() {
         console.log('Resetting route selection...');
 
@@ -1298,20 +1264,6 @@
         if (!map) {
             console.error('Map not initialized yet');
             return;
-        }
-
-        // Animate reset button out before hiding
-        if (window.malagaBikeResetButton) {
-            window.malagaBikeResetButton.classList.remove('reset-button-animate');
-            window.malagaBikeResetButton.classList.add('reset-button-hide');
-
-            // Wait for animation to complete before hiding
-            setTimeout(function() {
-                if (window.malagaBikeResetButton) {
-                    window.malagaBikeResetButton.classList.remove('reset-button-hide');
-                    window.malagaBikeResetButton.style.setProperty('display', 'none', 'important');
-                }
-            }, 300); // Match animation duration
         }
 
         // Clear selected start lane
@@ -1596,21 +1548,6 @@
             .setLngLat([end.lng, end.lat])
             .setHTML(`<div><strong>Route</strong><br/>Distance: ${distanceFormatted}</div>`)
             .addTo(map);
-
-        // Show reset button with animation
-        if (window.malagaBikeResetButton) {
-            // Remove animation class first to reset
-            window.malagaBikeResetButton.classList.remove('reset-button-animate');
-
-            // Show button
-            window.malagaBikeResetButton.style.setProperty('display', 'flex', 'important');
-
-            // Trigger reflow to restart animation
-            void window.malagaBikeResetButton.offsetWidth;
-
-            // Add animation class
-            window.malagaBikeResetButton.classList.add('reset-button-animate');
-        }
 
         console.log('Route displayed, total distance:', distanceFormatted);
     };
