@@ -241,19 +241,39 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                     // Initialize global variables for tests
                     // Set default user location (Málaga city center)
                     let default_user_loc = js_sys::Object::new();
-                    js_sys::Reflect::set(&default_user_loc, &"lat".into(), &36.7213_f32.into()).unwrap();
-                    js_sys::Reflect::set(&default_user_loc, &"lng".into(), &(-4.4214_f32).into()).unwrap();
-                    js_sys::Reflect::set(&window, &"malagaBikeUserLocation".into(), &default_user_loc.into()).unwrap();
+                    js_sys::Reflect::set(&default_user_loc, &"lat".into(), &36.7213_f32.into())
+                        .unwrap();
+                    js_sys::Reflect::set(&default_user_loc, &"lng".into(), &(-4.4214_f32).into())
+                        .unwrap();
+                    js_sys::Reflect::set(
+                        &window,
+                        &"malagaBikeUserLocation".into(),
+                        &default_user_loc.into(),
+                    )
+                    .unwrap();
 
                     // Set location follow disabled by default
-                    js_sys::Reflect::set(&window, &"malagaBikeLocationFollowEnabled".into(), &JsValue::from(false)).unwrap();
+                    js_sys::Reflect::set(
+                        &window,
+                        &"malagaBikeLocationFollowEnabled".into(),
+                        &JsValue::from(false),
+                    )
+                    .unwrap();
 
                     // Expose updateUserMarker function on window for tests
                     // Create a JavaScript closure that calls our Rust function
-                    let closure = wasm_bindgen::closure::Closure::wrap(Box::new(|map_id: String, lat: f32, lng: f32| {
-                        updateUserMarker(map_id, lat, lng);
-                    }) as Box<dyn Fn(String, f32, f32)>);
-                    js_sys::Reflect::set(&window, &"updateUserMarker".into(), closure.as_ref().unchecked_ref()).unwrap();
+                    let closure = wasm_bindgen::closure::Closure::wrap(Box::new(
+                        |map_id: String, lat: f32, lng: f32| {
+                            updateUserMarker(map_id, lat, lng);
+                        },
+                    )
+                        as Box<dyn Fn(String, f32, f32)>);
+                    js_sys::Reflect::set(
+                        &window,
+                        &"updateUserMarker".into(),
+                        closure.as_ref().unchecked_ref(),
+                    )
+                    .unwrap();
                     closure.forget(); // Prevent the closure from being dropped
 
                     // Load GeoJSON data
