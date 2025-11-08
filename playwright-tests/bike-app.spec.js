@@ -9,13 +9,9 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
   test("map is shown and the lanes are displayed", async ({ page }) => {
     await page.goto(BASE_URL);
 
-    // Wait for the WebGL map container to be visible
-    const mapContainer = page.locator("#webgl-map-container");
+    // Wait for the map container to be visible
+    const mapContainer = page.locator("#map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
-
-    // Check that WebGL canvas is rendered
-    const mapCanvas = page.locator("#webgl-canvas");
-    await expect(mapCanvas).toBeVisible({ timeout: 30000 });
 
     // Wait for bike lanes data to load by polling hasSource
     await page.waitForFunction(() => {
@@ -25,7 +21,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     }, { timeout: 15000 });
 
     // Verify zoom controls are present
-    const zoomControls = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button");
+    const zoomControls = page.locator(".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out");
     await expect(zoomControls.first()).toBeVisible({ timeout: 10000 });
   });
 
@@ -33,7 +29,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#webgl-map-container");
+    const mapContainer = page.locator("#map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
     await page.waitForTimeout(5000);
 
@@ -43,8 +39,8 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
       return map.getZoom();
     });
 
-    // Find and click zoom in button
-    const zoomInButton = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button").first();
+    // Find and click zoom in button (MapLibre standard controls)
+    const zoomInButton = page.locator(".maplibregl-ctrl-zoom-in");
     await zoomInButton.click();
     await page.waitForTimeout(500);
 
@@ -56,8 +52,8 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
 
     expect(zoomAfterIn).toBeGreaterThan(initialZoom);
 
-    // Find and click zoom out button (second button)
-    const zoomOutButton = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button").nth(1);
+    // Find and click zoom out button
+    const zoomOutButton = page.locator(".maplibregl-ctrl-zoom-out");
     await zoomOutButton.click();
     await page.waitForTimeout(500);
 
@@ -74,7 +70,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#webgl-map-container");
+    const mapContainer = page.locator("#map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
 
     // Wait for data to load
@@ -136,7 +132,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#webgl-map-container");
+    const mapContainer = page.locator("#map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
 
     // Wait for data to load
