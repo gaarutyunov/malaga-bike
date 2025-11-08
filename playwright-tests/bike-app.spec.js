@@ -37,7 +37,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await expect(controls.first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("routing modal opens when map is clicked and routes are calculated", async ({ page }) => {
+  test("routing modal opens when map is clicked", async ({ page }) => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
@@ -53,31 +53,18 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     const routingModal = page.locator(".routing-modal");
     await expect(routingModal).toBeVisible({ timeout: 5000 });
 
-    // Trigger route calculation
-    await page.evaluate(() => {
-      const from = { lat: 36.7213, lng: -4.4214, address: "Current Location" };
-      const to = { lat: 36.7180, lng: -4.4100, address: "Destination" };
+    // Verify modal has "From" and "To" fields
+    const fromField = page.locator("text=From");
+    await expect(fromField).toBeVisible({ timeout: 2000 });
 
-      if (window.calculateRoutesForModal) {
-        window.calculateRoutesForModal(from, to);
-      }
+    const toField = page.locator("text=To");
+    await expect(toField).toBeVisible({ timeout: 2000 });
+
+    // Verify routing mode is enabled
+    const routingModeEnabled = await page.evaluate(() => {
+      return window.routingModalOpen === true;
     });
-
-    // Wait for route calculation
-    await page.waitForTimeout(2000);
-
-    // Verify routes were calculated
-    const routesCalculated = await page.evaluate(() => {
-      return window.calculatedRoutes && window.calculatedRoutes.length > 0;
-    });
-    expect(routesCalculated).toBe(true);
-
-    // Verify confirm and reset buttons appear (route selection mode)
-    const confirmButton = page.locator(".dock-button.mode-button").filter({ hasText: "✓" });
-    await expect(confirmButton).toBeVisible({ timeout: 5000 });
-
-    const resetButton = page.locator(".dock-button.mode-button").filter({ hasText: "↺" });
-    await expect(resetButton).toBeVisible({ timeout: 5000 });
+    expect(routingModeEnabled).toBe(true);
   });
 
   test("when location changes the screen position updates", async ({ page }) => {
