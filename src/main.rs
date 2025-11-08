@@ -5,6 +5,7 @@ mod webgl_renderer;
 
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
+use wasm_bindgen::JsValue;
 
 // Static assets
 #[allow(dead_code)]
@@ -269,6 +270,13 @@ fn App() -> Element {
         );
 
         callback.forget();
+    });
+
+    // Sync show_routing with window.routingModalOpen
+    use_effect(move || {
+        let window = web_sys::window().expect("no global window exists");
+        let is_open = show_routing();
+        js_sys::Reflect::set(&window, &"routingModalOpen".into(), &JsValue::from(is_open)).unwrap();
     });
 
     rsx! {

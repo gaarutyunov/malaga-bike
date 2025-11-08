@@ -3,8 +3,18 @@
  * Provides MapLibre-compatible API for WebGL renderer with routing support
  */
 
-// Extend the WebGL map API with routing methods
-if (window.malagaBikeMap) {
+// Initialize routing modal state immediately
+window.routingModalOpen = false;
+window.calculatedRoutes = [];
+
+// Setup function that will be called after WebGL map loads
+function setupWebGLRoutingBridge() {
+    if (!window.malagaBikeMap) {
+        console.warn('WebGL map not ready, retrying...');
+        setTimeout(setupWebGLRoutingBridge, 100);
+        return;
+    }
+
     const map = window.malagaBikeMap;
 
     // Add displayRouteOnMap function
@@ -38,6 +48,7 @@ if (window.malagaBikeMap) {
     // Add setRoutingMode function
     window.setRoutingMode = function(enabled) {
         window.routingModalOpen = enabled;
+        console.log('Routing mode set to:', enabled);
     };
 
     // Add setupRoutingMapClick function
@@ -45,6 +56,15 @@ if (window.malagaBikeMap) {
         // Map click handling will be done in main.rs
         console.log('Routing map click setup complete');
     };
+
+    console.log('WebGL routing bridge fully initialized');
+}
+
+// Try to setup immediately, or wait for map
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupWebGLRoutingBridge);
+} else {
+    setupWebGLRoutingBridge();
 }
 
 // Route tracking functions
@@ -152,9 +172,5 @@ function saveRouteToHistory(route) {
 window.getSavedRoutes = function() {
     return JSON.parse(localStorage.getItem('malaga_bike_routes') || '[]');
 };
-
-// Initialize routing modal state
-window.routingModalOpen = false;
-window.calculatedRoutes = [];
 
 console.log('WebGL routing bridge loaded');
