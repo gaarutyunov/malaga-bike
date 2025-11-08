@@ -150,7 +150,7 @@ html, body {
 /* Separator between dock sections (macOS-style) */
 .dock-section-permanent::after {
     content: '' !important;
-    display: block !important;
+    display: none !important;
     width: 1px !important;
     height: 40px !important;
     background: linear-gradient(
@@ -161,7 +161,6 @@ html, body {
         transparent 100%
     ) !important;
     margin: 0 8px !important;
-    opacity: 0 !important;
     transition: opacity 0.3s ease !important;
 }
 
@@ -169,6 +168,7 @@ html, body {
 #dock-container[data-mode="route-selection"] .dock-section-permanent::after,
 #dock-container[data-mode="movement"] .dock-section-permanent::after,
 #dock-container[data-mode="paused"] .dock-section-permanent::after {
+    display: block !important;
     opacity: 1 !important;
 }
 
