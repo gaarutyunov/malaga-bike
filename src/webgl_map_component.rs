@@ -204,11 +204,8 @@ pub fn WebGLMap(geojson_url: String) -> Element {
 
                     // Expose to window.malagaBikeMap
                     let window = web_sys::window().unwrap();
-                    js_sys::Reflect::set(
-                        &window,
-                        &"malagaBikeMap".into(),
-                        &JsValue::from(api)
-                    ).unwrap();
+                    js_sys::Reflect::set(&window, &"malagaBikeMap".into(), &JsValue::from(api))
+                        .unwrap();
 
                     // Load GeoJSON data
                     match load_geojson(&url).await {
