@@ -171,14 +171,43 @@ pub fn WebGLMap(geojson_url: String) -> Element {
     use_effect(move || {
         let url = geojson_url.clone();
         spawn(async move {
-            // Get canvas element
-            let window = web_sys::window().expect("no global window");
-            let document = window.document().expect("no document");
-            let canvas = document
-                .get_element_by_id("webgl-canvas")
-                .expect("no canvas element")
-                .dyn_into::<HtmlCanvasElement>()
-                .expect("not a canvas");
+            // Small delay to ensure DOM is ready
+            gloo_timers::future::TimeoutFuture::new(100).await;
+
+            // Get canvas element with better error handling
+            let window = match web_sys::window() {
+                Some(w) => w,
+                None => {
+                    error.set(Some("No global window available".to_string()));
+                    loading.set(false);
+                    return;
+                }
+            };
+
+            let document = match window.document() {
+                Some(d) => d,
+                None => {
+                    error.set(Some("No document available".to_string()));
+                    loading.set(false);
+                    return;
+                }
+            };
+
+            let canvas = match document.get_element_by_id("webgl-canvas") {
+                Some(el) => match el.dyn_into::<HtmlCanvasElement>() {
+                    Ok(c) => c,
+                    Err(_) => {
+                        error.set(Some("Element 'webgl-canvas' is not a canvas".to_string()));
+                        loading.set(false);
+                        return;
+                    }
+                },
+                None => {
+                    error.set(Some("Canvas element 'webgl-canvas' not found".to_string()));
+                    loading.set(false);
+                    return;
+                }
+            };
 
             // Set canvas size to window size
             canvas.set_width(window.inner_width().unwrap().as_f64().unwrap() as u32);
