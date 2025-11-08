@@ -10,11 +10,13 @@ use crate::webgl_renderer::WebGLRenderer;
 
 // Thread-local storage for API instance
 thread_local! {
-    static GLOBAL_API: RefCell<Option<WebGLMapAPI>> = RefCell::new(None);
+    static GLOBAL_API: RefCell<Option<WebGLMapAPI>> = const { RefCell::new(None) };
 }
 
 // Global function for Playwright tests to update user marker
+// Note: Function name is camelCase to match JavaScript naming convention
 #[wasm_bindgen]
+#[allow(non_snake_case)]
 pub fn updateUserMarker(_map_id: String, lat: f32, lng: f32) {
     GLOBAL_API.with(|api| {
         if let Some(api_instance) = api.borrow_mut().as_mut() {
