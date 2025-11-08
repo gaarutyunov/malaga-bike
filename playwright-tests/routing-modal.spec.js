@@ -397,7 +397,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
     // Step 5: Stop tracking and verify history
     const initialHistoryCount = await page.evaluate(() => {
-      const history = localStorage.getItem('malaga_bike_route_history');
+      const history = localStorage.getItem('malaga_bike_routes');
       return history ? JSON.parse(history).length : 0;
     });
 
@@ -413,7 +413,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
     // Verify route was saved to history
     const newHistoryCount = await page.evaluate(() => {
-      const history = localStorage.getItem('malaga_bike_route_history');
+      const history = localStorage.getItem('malaga_bike_routes');
       return history ? JSON.parse(history).length : 0;
     });
     expect(newHistoryCount).toBe(initialHistoryCount + 1);
@@ -433,15 +433,15 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
     // Verify the most recent entry has the expected data
     const latestRoute = await page.evaluate(() => {
-      const history = localStorage.getItem('malaga_bike_route_history');
+      const history = localStorage.getItem('malaga_bike_routes');
       if (!history) return null;
       const routes = JSON.parse(history);
-      return routes[routes.length - 1];
+      return routes[0]; // First item since routes.unshift() adds to beginning
     });
 
     expect(latestRoute).not.toBeNull();
     expect(latestRoute).toHaveProperty('distance');
     expect(latestRoute).toHaveProperty('duration');
-    expect(latestRoute).toHaveProperty('timestamp');
+    expect(latestRoute).toHaveProperty('startTime');
   });
 });
