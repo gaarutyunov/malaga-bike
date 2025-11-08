@@ -223,6 +223,8 @@ fn App() -> Element {
                             }
                         }
                         calculated_routes.set(routes);
+                        // Set app mode to RouteSelection when routes are calculated
+                        app_mode.set(AppMode::RouteSelection);
                     }
                 }
             }
