@@ -628,8 +628,8 @@
                                 // Open the popup immediately
                                 popup.addTo(map);
 
-                                // Automatically construct route to the dropped pin
-                                calculateBikeLaneRoute(map, lngLat);
+                                // Do NOT automatically construct route - only when button is clicked
+                                // This prevents routes from showing when routing modal is open
 
                                 // Add event listener to the route button after popup is added
                                 setTimeout(() => {
@@ -733,8 +733,8 @@
                                 // Open the popup immediately
                                 popup.addTo(map);
 
-                                // Automatically construct route to the dropped pin
-                                calculateBikeLaneRoute(map, lngLat);
+                                // Do NOT automatically construct route - only when button is clicked
+                                // This prevents routes from showing when routing modal is open
 
                                 // Add event listener to the route button after popup is added
                                 setTimeout(() => {
@@ -2108,6 +2108,15 @@
         }
         return totalDistance;
     }
+
+    // Function to clear destination marker from map
+    window.clearDestinationMarker = function() {
+        if (window.malagaDestinationMarker) {
+            window.malagaDestinationMarker.remove();
+            window.malagaDestinationMarker = null;
+            console.log('Destination marker removed');
+        }
+    };
 
     // Store calculated routes globally
     window.calculatedRoutes = [];

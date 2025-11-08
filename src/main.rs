@@ -500,16 +500,21 @@ fn App() -> Element {
                             "data-active": if active_button() == 3 { "true" } else { "false" },
                             onclick: move |_| {
                                 previous_button.set(active_button());
-                                active_button.set(3);
                                 show_search.set(false);
                                 show_list.set(false);
                                 show_routing.set(false);
                                 show_history.set(!show_history());
 
-                                // Update saved routes count when opening history
+                                // Set active button state based on modal visibility
                                 if show_history() {
+                                    active_button.set(3);
+                                    // Update saved routes count when opening history
                                     let count = web_get_saved_routes_count();
                                     saved_routes_count.set(count);
+                                    // Populate history list when opening
+                                    web_populate_route_history();
+                                } else {
+                                    active_button.set(0);
                                 }
                             },
                             img {
@@ -555,6 +560,8 @@ fn App() -> Element {
                                     active_button.set(0);
                                     // Clear route from map
                                     web_clear_route();
+                                    // Clear destination marker
+                                    web_clear_destination_marker();
                                 },
                                 "↺"
                             }
@@ -1354,6 +1361,15 @@ fn web_clear_route() {
     });
 }
 
+fn web_clear_destination_marker() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"clearDestinationMarker".into()).and_then(|clear_fn| {
+        js_sys::Reflect::apply(&clear_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
 fn web_set_routing_mode(enabled: bool) {
     use js_sys;
     use wasm_bindgen::JsValue;
@@ -1423,6 +1439,15 @@ fn web_resume_route_tracking() {
     let window = web_sys::window().expect("no global window exists");
     let _ = js_sys::Reflect::get(&window, &"resumeRouteTracking".into()).and_then(|resume_fn| {
         js_sys::Reflect::apply(&resume_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_populate_route_history() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"populateRouteHistory".into()).and_then(|populate_fn| {
+        js_sys::Reflect::apply(&populate_fn.into(), &window, &js_sys::Array::new())
     });
 }
 
