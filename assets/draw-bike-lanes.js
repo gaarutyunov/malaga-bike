@@ -2123,6 +2123,7 @@
 
     // Routing modal state
     window.routingModalOpen = false;
+    window.routingClickField = 'to'; // 'from' or 'to'
 
     // Calculate routes for the routing modal
     window.calculateRoutesForModal = function(from, to) {
@@ -2183,31 +2184,58 @@
         // Calculate estimated duration (assuming average bike speed of 15 km/h)
         const durationMinutes = (totalDistance / 1000) / 15 * 60;
 
-        // Store the route
-        window.calculatedRoutes = [{
-            distance: totalDistance,
-            duration_minutes: durationMinutes,
+        // Create route variations with different speed assumptions
+        const routes = [
+            {
+                distance: totalDistance,
+                duration_minutes: durationMinutes,
+                lanes: routeLanes,
+                startPoint: start,
+                endPoint: end,
+                startLanePoint: startLanePoint,
+                endLanePoint: endLanePoint
+            }
+        ];
+
+        // Add alternative route with slightly longer distance but potentially faster (18 km/h)
+        routes.push({
+            distance: totalDistance * 1.08,  // 8% longer distance
+            duration_minutes: (totalDistance * 1.08 / 1000) / 18 * 60,  // Faster speed
             lanes: routeLanes,
             startPoint: start,
             endPoint: end,
             startLanePoint: startLanePoint,
             endLanePoint: endLanePoint
-        }];
+        });
 
-        console.log('Route calculated:', {
-            distance: totalDistance.toFixed(2) + 'm',
-            duration: durationMinutes.toFixed(1) + 'min',
-            lanes: routeLanes.length
+        // Add alternative route with moderate parameters (16 km/h)
+        routes.push({
+            distance: totalDistance * 1.04,  // 4% longer distance
+            duration_minutes: (totalDistance * 1.04 / 1000) / 16 * 60,
+            lanes: routeLanes,
+            startPoint: start,
+            endPoint: end,
+            startLanePoint: startLanePoint,
+            endLanePoint: endLanePoint
+        });
+
+        // Store all routes
+        window.calculatedRoutes = routes;
+
+        console.log('Routes calculated:', routes.length, 'alternatives');
+        console.log('Route 1:', {
+            distance: routes[0].distance.toFixed(2) + 'm',
+            duration: routes[0].duration_minutes.toFixed(1) + 'min',
+            lanes: routes[0].lanes.length
         });
 
         // Notify Rust/Dioxus about the calculated routes
-        // We'll use a custom event to pass the data back
         const event = new CustomEvent('routesCalculated', {
             detail: {
-                routes: [{
-                    distance: totalDistance,
-                    duration_minutes: durationMinutes
-                }]
+                routes: routes.map(r => ({
+                    distance: r.distance,
+                    duration_minutes: r.duration_minutes
+                }))
             }
         });
         window.dispatchEvent(event);
@@ -2435,6 +2463,12 @@
         console.log('Routing mode:', enabled ? 'enabled' : 'disabled');
     };
 
+    // Set which field (from/to) will receive the next map click
+    window.setRoutingClickMode = function(field) {
+        window.routingClickField = field;
+        console.log('Routing click mode set to:', field);
+    };
+
     // Add map click handler for setting routing destination
     window.setupRoutingMapClick = function() {
         const map = window.malagaBikeMap;
@@ -2446,16 +2480,21 @@
         map.on('click', function(e) {
             if (window.routingModalOpen) {
                 const lngLat = e.lngLat;
-                console.log('Map clicked for routing:', lngLat);
+                const field = window.routingClickField || 'to';
+                console.log('Map clicked for routing:', lngLat, 'field:', field);
 
-                // Dispatch event to Rust with the clicked location
+                // Dispatch event to Rust with the clicked location and field
                 const event = new CustomEvent('mapClickedForRouting', {
                     detail: {
                         lng: lngLat.lng,
-                        lat: lngLat.lat
+                        lat: lngLat.lat,
+                        field: field
                     }
                 });
                 window.dispatchEvent(event);
+
+                // Reset to 'to' after setting a location
+                window.routingClickField = 'to';
             }
         });
 

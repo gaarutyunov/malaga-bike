@@ -284,14 +284,20 @@ fn App() -> Element {
                     .ok()
                     .and_then(|v| v.as_f64())
                     .unwrap_or(0.0);
+                let field = js_sys::Reflect::get(&detail_obj, &"field".into())
+                    .ok()
+                    .and_then(|v| v.as_string())
+                    .unwrap_or_else(|| "to".to_string());
 
                 // Open routing modal if not already open
                 if !show_routing() {
                     show_routing.set(true);
-                    app_mode.set(AppMode::RouteSelection);
+                    // Only set RouteSelection mode when routes are calculated
+                    // app_mode.set(AppMode::RouteSelection);
                     active_button.set(2);
                     show_search.set(false);
                     show_list.set(false);
+                    show_history.set(false);
                     modal_collapsed.set(false);
 
                     // Set from location to current location if available
@@ -304,12 +310,18 @@ fn App() -> Element {
                     }
                 }
 
-                // Set destination from clicked location
-                routing_to.set(Some(RoutingLocation {
+                // Set location based on field parameter
+                let location = RoutingLocation {
                     address: format!("{:.4}, {:.4}", lat, lng),
                     lat,
                     lng,
-                }));
+                };
+
+                if field == "from" {
+                    routing_from.set(Some(location));
+                } else {
+                    routing_to.set(Some(location));
+                }
             }
         }) as Box<dyn FnMut(_)>);
 
@@ -451,9 +463,15 @@ fn App() -> Element {
                             "data-active": if active_button() == 1 { "true" } else { "false" },
                             onclick: move |_| {
                                 previous_button.set(active_button());
-                                active_button.set(1);
                                 show_list.set(false);
+                                show_routing.set(false);
+                                show_history.set(false);
                                 show_search.set(!show_search());
+                                if show_search() {
+                                    active_button.set(1);
+                                } else {
+                                    active_button.set(0);
+                                }
                             },
                             img {
                                 src: ICON_NAV,
@@ -469,13 +487,15 @@ fn App() -> Element {
                             "data-active": if active_button() == 2 { "true" } else { "false" },
                             onclick: move |_| {
                                 previous_button.set(active_button());
-                                active_button.set(2);
                                 show_search.set(false);
                                 show_list.set(false);
+                                show_history.set(false);
                                 show_routing.set(!show_routing());
                                 if show_routing() {
+                                    active_button.set(2);
                                     modal_collapsed.set(false);
-                                    app_mode.set(AppMode::RouteSelection);
+                                    // Only set RouteSelection mode when a route is selected
+                                    // app_mode.set(AppMode::RouteSelection);
                                     // Set from location to current location if available
                                     if let Some(loc) = user_location() {
                                         routing_from.set(Some(RoutingLocation {
@@ -484,6 +504,8 @@ fn App() -> Element {
                                             lng: loc.lng,
                                         }));
                                     }
+                                } else {
+                                    active_button.set(0);
                                 }
                             },
                             img {
@@ -590,6 +612,13 @@ fn App() -> Element {
                                     is_tracking.set(false);
                                     app_mode.set(AppMode::None);
                                     active_button.set(0);
+                                    // Clear route from map
+                                    web_clear_route();
+                                    web_clear_destination_marker();
+                                    // Reset routing state
+                                    selected_route_index.set(None);
+                                    calculated_routes.set(Vec::new());
+                                    routing_to.set(None);
                                 },
                                 img {
                                     src: ICON_STOP,
@@ -622,6 +651,13 @@ fn App() -> Element {
                                     is_tracking.set(false);
                                     app_mode.set(AppMode::None);
                                     active_button.set(0);
+                                    // Clear route from map
+                                    web_clear_route();
+                                    web_clear_destination_marker();
+                                    // Reset routing state
+                                    selected_route_index.set(None);
+                                    calculated_routes.set(Vec::new());
+                                    routing_to.set(None);
                                 },
                                 img {
                                     src: ICON_STOP,
@@ -763,40 +799,116 @@ fn App() -> Element {
                             class: "routing-inputs",
                             style: "padding: 16px; background: color-mix(in srgb, white 20%, transparent); border-radius: 20px 20px 0 0; position: relative;",
 
-                            // From input
+                            // From input with buttons
                             div {
-                                style: "margin-bottom: 12px;",
+                                style: "margin-bottom: 8px;",
                                 label {
                                     style: "display: block; font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.7); margin-bottom: 6px;",
                                     "From"
                                 }
-                                input {
-                                    r#type: "text",
-                                    class: "search-input",
-                                    placeholder: "Current location",
-                                    value: "{routing_from_query()}",
-                                    oninput: move |evt| {
-                                        routing_from_query.set(evt.value().clone());
-                                    },
+                                div {
+                                    style: "display: flex; gap: 6px; align-items: center;",
+                                    input {
+                                        id: "from-input",
+                                        r#type: "text",
+                                        class: "search-input",
+                                        style: "flex: 1;",
+                                        placeholder: "Current location",
+                                        value: if let Some(from) = routing_from() { from.address.clone() } else { routing_from_query() },
+                                        oninput: move |evt| {
+                                            routing_from_query.set(evt.value().clone());
+                                        },
+                                    }
+                                    button {
+                                        class: "location-action-btn",
+                                        style: "padding: 10px; background: color-mix(in srgb, #10b981 80%, transparent); border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 40px;",
+                                        title: "Use current location",
+                                        onclick: move |_| {
+                                            if let Some(loc) = user_location() {
+                                                routing_from.set(Some(RoutingLocation {
+                                                    address: "Current Location".to_string(),
+                                                    lat: loc.lat,
+                                                    lng: loc.lng,
+                                                }));
+                                                routing_from_query.set(String::new());
+                                            }
+                                        },
+                                        "📍"
+                                    }
+                                    button {
+                                        class: "location-action-btn",
+                                        style: "padding: 10px; background: color-mix(in srgb, #3b82f6 80%, transparent); border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 40px;",
+                                        title: "Click on map",
+                                        onclick: move |_| {
+                                            // Enable map click mode for "from"
+                                            web_set_routing_click_mode("from");
+                                        },
+                                        "🗺️"
+                                    }
                                 }
                             }
 
-                            // To input
+                            // Flip button
                             div {
-                                style: "margin-bottom: 0;",
+                                style: "display: flex; justify-content: center; margin: 6px 0;",
+                                button {
+                                    class: "flip-locations-btn",
+                                    style: "padding: 6px 12px; background: color-mix(in srgb, white 40%, transparent); border: none; border-radius: 8px; cursor: pointer; font-size: 16px;",
+                                    title: "Swap locations",
+                                    onclick: move |_| {
+                                        let temp_from = routing_from();
+                                        routing_from.set(routing_to());
+                                        routing_to.set(temp_from);
+                                        // Clear calculated routes when swapping
+                                        calculated_routes.set(Vec::new());
+                                        selected_route_index.set(None);
+                                    },
+                                    "⇅"
+                                }
+                            }
+
+                            // To input with buttons
+                            div {
+                                style: "margin-bottom: 12px;",
                                 label {
                                     style: "display: block; font-size: 12px; font-weight: 600; color: rgba(0,0,0,0.7); margin-bottom: 6px;",
                                     "To"
                                 }
-                                if let Some(to_loc) = routing_to() {
-                                    div {
-                                        style: "padding: 12px; background: color-mix(in srgb, white 50%, transparent); border-radius: 10px; font-size: 14px;",
-                                        "{to_loc.address}"
+                                div {
+                                    style: "display: flex; gap: 6px; align-items: center;",
+                                    input {
+                                        id: "to-input",
+                                        r#type: "text",
+                                        class: "search-input",
+                                        style: "flex: 1;",
+                                        placeholder: "Click on map or search",
+                                        value: if let Some(to) = routing_to() { to.address.clone() } else { String::new() },
+                                        readonly: true,
                                     }
-                                } else {
-                                    div {
-                                        style: "padding: 12px; background: color-mix(in srgb, white 30%, transparent); border-radius: 10px; font-size: 14px; color: rgba(0,0,0,0.5); text-align: center; font-style: italic;",
-                                        "Click on map to set destination"
+                                    button {
+                                        class: "location-action-btn",
+                                        style: "padding: 10px; background: color-mix(in srgb, #10b981 80%, transparent); border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 40px;",
+                                        title: "Use current location",
+                                        onclick: move |_| {
+                                            if let Some(loc) = user_location() {
+                                                routing_to.set(Some(RoutingLocation {
+                                                    address: "Current Location".to_string(),
+                                                    lat: loc.lat,
+                                                    lng: loc.lng,
+                                                }));
+                                            }
+                                        },
+                                        "📍"
+                                    }
+                                    button {
+                                        class: "location-action-btn",
+                                        style: "padding: 10px; background: color-mix(in srgb, #3b82f6 80%, transparent); border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 40px;",
+                                        title: "Click on map",
+                                        onclick: move |_| {
+                                            // Enable map click mode for "to" (default behavior)
+                                            web_set_routing_click_mode("to");
+                                        },
+                                        "🗺️"
                                     }
                                 }
                             }
@@ -1378,6 +1490,18 @@ fn web_set_routing_mode(enabled: bool) {
     let _ = js_sys::Reflect::get(&window, &"setRoutingMode".into()).and_then(|mode_fn| {
         let args = js_sys::Array::new();
         args.push(&JsValue::from_bool(enabled));
+        js_sys::Reflect::apply(&mode_fn.into(), &window, &args)
+    });
+}
+
+fn web_set_routing_click_mode(field: &str) {
+    use js_sys;
+    use wasm_bindgen::JsValue;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"setRoutingClickMode".into()).and_then(|mode_fn| {
+        let args = js_sys::Array::new();
+        args.push(&JsValue::from_str(field));
         js_sys::Reflect::apply(&mode_fn.into(), &window, &args)
     });
 }
