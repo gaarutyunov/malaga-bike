@@ -37,7 +37,7 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await expect(controls.first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("route is calculated when pin is dropped", async ({ page }) => {
+  test("routing modal opens when map is clicked and routes are calculated", async ({ page }) => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
@@ -45,44 +45,39 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
     await page.waitForTimeout(5000);
 
-    // Open search modal
-    const navButton = page.locator("#nav-button");
-    await expect(navButton).toBeVisible({ timeout: 10000 });
-    await navButton.click();
-
-    // Wait for search modal to appear
-    const searchModal = page.locator(".bike-lanes-modal");
-    await expect(searchModal).toBeVisible({ timeout: 5000 });
-
-    // Enter search query for target location
-    const searchInput = page.locator("#search-input");
-    await searchInput.fill("Calle Larios");
-
-    // Wait for search results
+    // Click on the map to open routing modal
+    await mapContainer.click({ position: { x: 300, y: 300 } });
     await page.waitForTimeout(1000);
 
-    // Select first result if available
-    const firstResult = page.locator("#search-results .search-result-item").first();
-    const hasResults = await firstResult.isVisible().catch(() => false);
+    // Verify routing modal appears
+    const routingModal = page.locator(".routing-modal");
+    await expect(routingModal).toBeVisible({ timeout: 5000 });
 
-    if (hasResults) {
-      await firstResult.click();
+    // Trigger route calculation
+    await page.evaluate(() => {
+      const from = { lat: 36.7213, lng: -4.4214, address: "Current Location" };
+      const to = { lat: 36.7180, lng: -4.4100, address: "Destination" };
 
-      // Wait for route calculation
-      await page.waitForTimeout(2000);
+      if (window.calculateRoutesForModal) {
+        window.calculateRoutesForModal(from, to);
+      }
+    });
 
-      // Verify route was calculated by checking for highlighted route
-      const routeCalculated = await page.evaluate(() => {
-        const map = window.malagaBikeMap;
-        if (!map) return false;
+    // Wait for route calculation
+    await page.waitForTimeout(2000);
 
-        // Check if route layer exists and is visible
-        const layer = map.getLayer('selected-route');
-        return layer !== undefined;
-      });
+    // Verify routes were calculated
+    const routesCalculated = await page.evaluate(() => {
+      return window.calculatedRoutes && window.calculatedRoutes.length > 0;
+    });
+    expect(routesCalculated).toBe(true);
 
-      expect(routeCalculated).toBe(true);
-    }
+    // Verify confirm and reset buttons appear (route selection mode)
+    const confirmButton = page.locator(".dock-button.mode-button").filter({ hasText: "✓" });
+    await expect(confirmButton).toBeVisible({ timeout: 5000 });
+
+    const resetButton = page.locator(".dock-button.mode-button").filter({ hasText: "↺" });
+    await expect(resetButton).toBeVisible({ timeout: 5000 });
   });
 
   test("when location changes the screen position updates", async ({ page }) => {
