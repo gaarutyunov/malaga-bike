@@ -1,0 +1,1018 @@
+/* Reset margins and padding */
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    position: fixed;
+    top: 0;
+    left: 0;
+}
+
+/* Liquid Glass Base - Three-Layer Composition */
+/* Layer 1: Illumination (material properties) - backdrop blur and refraction */
+@supports (backdrop-filter: blur(1px)) {
+    .liquid-glass {
+        position: relative;
+        backdrop-filter: blur(20px) saturate(180%) brightness(105%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(105%);
+    }
+
+    /* Layer 2: Shadow (depth and separation) - rim light effect */
+    .liquid-glass::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1px;
+        background: linear-gradient(135deg,
+            rgba(255, 255, 255, 0.5) 0%,
+            rgba(255, 255, 255, 0.1) 25%,
+            rgba(255, 255, 255, 0.05) 50%,
+            rgba(255, 255, 255, 0.1) 75%,
+            rgba(255, 255, 255, 0.5) 100%
+        );
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        box-shadow:
+            0 2px 8px rgba(0, 0, 0, 0.1),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    /* Layer 3: Highlight (light casting) - specular highlight */
+    .liquid-glass::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 10%;
+        right: 10%;
+        height: 2px;
+        background: linear-gradient(90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.9) 20%,
+            rgba(255, 255, 255, 0.9) 80%,
+            transparent 100%
+        );
+        border-radius: inherit;
+        pointer-events: none;
+        filter: blur(0.5px);
+    }
+}
+
+/* Ensure the app container fills the viewport */
+#app-container {
+    width: 100vw !important;
+    height: 100vh !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+}
+
+/* Make map container fill its parent and extend into safe areas */
+#map-container {
+    width: 100% !important;
+    height: 100% !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
+}
+
+/* Ensure dioxus-leaflet-container fills the screen */
+.dioxus-leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+}
+
+/* Ensure leaflet map fills its container */
+.leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* iPhone Dock - Dark Liquid Glass with Two Sections */
+#dock-container {
+    position: fixed !important;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 1001 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 12px !important;
+    border-radius: 24px !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 6px 16px 0px color-mix(in srgb, black 16%, transparent) !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+/* Dock Sections */
+.dock-section {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.dock-section-permanent {
+    padding-right: 0 !important;
+}
+
+.dock-section-mode {
+    padding-left: 0 !important;
+}
+
+/* Separator between dock sections (macOS-style) */
+.dock-section-permanent::after {
+    content: '' !important;
+    display: block !important;
+    width: 1px !important;
+    height: 40px !important;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        color-mix(in srgb, white 30%, transparent) 20%,
+        color-mix(in srgb, black 30%, transparent) 80%,
+        transparent 100%
+    ) !important;
+    margin: 0 8px !important;
+    opacity: 0 !important;
+    transition: opacity 0.3s ease !important;
+}
+
+/* Show separator when mode buttons are present */
+#dock-container[data-mode="route-selection"] .dock-section-permanent::after,
+#dock-container[data-mode="movement"] .dock-section-permanent::after,
+#dock-container[data-mode="paused"] .dock-section-permanent::after {
+    opacity: 1 !important;
+}
+
+/* Sliding indicator for active button */
+#dock-container::after {
+    content: "" !important;
+    position: absolute !important;
+    left: 12px !important;
+    top: 12px !important;
+    display: block !important;
+    width: 60px !important;
+    height: 60px !important;
+    border-radius: 16px !important;
+    background: color-mix(in srgb, white 50%, transparent) !important;
+    backdrop-filter: blur(8px) saturate(150%) brightness(120%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(120%) !important;
+    z-index: -1 !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 25%, transparent),
+        inset 2px 1px 0px -1px color-mix(in srgb, white 95%, transparent),
+        inset -1.5px -1px 0px -1px color-mix(in srgb, white 90%, transparent),
+        inset -2px -6px 1px -5px color-mix(in srgb, white 70%, transparent),
+        inset -1px 2px 3px -1px color-mix(in srgb, black 20%, transparent),
+        inset 0px -4px 1px -2px color-mix(in srgb, black 10%, transparent),
+        0px 3px 6px 0px color-mix(in srgb, black 16%, transparent) !important;
+    transition: translate 400ms cubic-bezier(1, 0, 0.4, 1), opacity 200ms ease !important;
+}
+
+/* Hide indicator when no button is active */
+#dock-container[data-active="0"]::after {
+    opacity: 0 !important;
+}
+
+/* Position indicator for first button */
+#dock-container[data-active="1"]::after {
+    translate: 0 0 !important;
+    transform-origin: right !important;
+    opacity: 1 !important;
+}
+
+/* Position indicator for second button */
+#dock-container[data-active="2"]::after {
+    translate: 68px 0 !important;
+    opacity: 1 !important;
+}
+
+/* Transform origin adjustments based on previous selection */
+#dock-container[data-previous="1"][data-active="2"]::after {
+    transform-origin: left !important;
+}
+
+#dock-container[data-previous="2"][data-active="1"]::after {
+    transform-origin: right !important;
+}
+
+/* Dock Buttons */
+.dock-button {
+    width: 60px !important;
+    height: 60px !important;
+    border-radius: 16px !important;
+    background: transparent !important;
+    border: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 28px !important;
+    font-weight: 500 !important;
+    color: rgba(0, 0, 0, 0.5) !important;
+    cursor: pointer !important;
+    position: relative !important;
+    transition: color 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    z-index: 1 !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+.dock-button:hover {
+    color: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Active button styling */
+button.dock-button[data-active="true"] {
+    color: rgba(0, 0, 0, 0.85) !important;
+    cursor: default !important;
+}
+
+button.dock-button[data-active="true"]:hover {
+    color: rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Dock Icon (SVG) */
+.dock-icon {
+    width: 24px !important;
+    height: 24px !important;
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.5) !important;
+    transition: filter 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    pointer-events: none !important;
+}
+
+.dock-button:hover .dock-icon {
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.7) !important;
+}
+
+button.dock-button[data-active="true"] .dock-icon {
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.85) !important;
+}
+
+button.dock-button[data-active="true"]:hover .dock-icon {
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.85) !important;
+}
+
+/* Mode-specific buttons styling */
+.dock-button.mode-button {
+    font-size: 24px !important;
+    line-height: 1 !important;
+    animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Modal Overlay - No Blur */
+#modal-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    background: transparent !important;
+    z-index: 999 !important;
+    animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Bike Lanes Modal - Matching Dock Style */
+.bike-lanes-modal {
+    position: fixed !important;
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+    bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 90% !important;
+    max-width: 500px !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    border-radius: 28px !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 16px 48px 0px color-mix(in srgb, black 32%, transparent) !important;
+    z-index: 1000 !important;
+    animation: scaleIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+@keyframes scaleIn {
+    from {
+        transform: translateX(-50%) scale(0.95);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(-50%) scale(1);
+        opacity: 1;
+    }
+}
+
+/* Modal Header */
+.modal-header {
+    padding: 24px 24px 16px !important;
+    border-bottom: 1px solid color-mix(in srgb, black 10%, transparent) !important;
+    position: relative !important;
+    z-index: 2 !important;
+    flex-shrink: 0 !important;
+}
+
+.modal-header h3 {
+    color: rgba(0, 0, 0, 0.9) !important;
+    font-size: 1.4rem !important;
+    font-weight: 700 !important;
+    margin: 0 0 8px 0 !important;
+    text-shadow: none !important;
+    letter-spacing: -0.5px !important;
+}
+
+.modal-header p {
+    font-size: 0.9rem !important;
+    color: rgba(0, 0, 0, 0.6) !important;
+    margin: 0 !important;
+}
+
+/* Bike Lane List Item - Light Liquid Glass */
+.bike-lane-item {
+    padding: 16px 20px !important;
+    border-bottom: none !important;
+    background: color-mix(in srgb, white 40%, transparent) !important;
+    backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    cursor: pointer !important;
+    position: relative !important;
+    z-index: 2 !important;
+    border-radius: 12px !important;
+    margin: 4px 0 !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 20%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 80%, transparent),
+        0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.bike-lane-item:last-child {
+    border-bottom: none !important;
+}
+
+.bike-lane-item:hover {
+    background: color-mix(in srgb, white 55%, transparent) !important;
+    transform: translateX(6px) scale(1.02) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 30%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 90%, transparent),
+        0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+.bike-lane-item:active {
+    background: color-mix(in srgb, white 60%, transparent) !important;
+    transform: translateX(4px) scale(1.01) !important;
+}
+
+/* Bike Lane Item Content */
+.lane-name {
+    font-weight: 600 !important;
+    font-size: 15px !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    margin-bottom: 4px !important;
+    text-shadow: none !important;
+}
+
+.lane-length {
+    font-size: 13px !important;
+    color: rgba(0, 0, 0, 0.6) !important;
+    font-weight: 500 !important;
+    text-shadow: none !important;
+}
+
+
+/* Loading and Error States */
+.loading-state {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    background-clip: text !important;
+    font-weight: 600 !important;
+    font-size: 16px !important;
+}
+
+/* Loading Container */
+.loading-container {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 20px !important;
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    width: 60px !important;
+    height: 60px !important;
+    border: 4px solid rgba(255, 255, 255, 0.3) !important;
+    border-top-color: #ffffff !important;
+    border-radius: 50% !important;
+    animation: spin 1s linear infinite !important;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Loading Text */
+.loading-text {
+    color: #ffffff !important;
+    font-size: 1.2rem !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Reload Button */
+.reload-button {
+    padding: 14px 32px !important;
+    border-radius: 12px !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #764ba2 !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.reload-button:hover {
+    background: #f8f8f8 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25) !important;
+}
+
+.reload-button:active {
+    transform: translateY(0) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.error-state {
+    color: #dc2626 !important;
+    background: color-mix(in srgb, #fee2e2 60%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) brightness(105%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) brightness(105%) !important;
+    padding: 16px 24px !important;
+    border-radius: 12px !important;
+    border: 1px solid color-mix(in srgb, #fecaca 50%, transparent) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 20%, transparent),
+        0 2px 8px rgba(220, 38, 38, 0.1) !important;
+    font-weight: 500 !important;
+    text-shadow: none !important;
+}
+
+/* Scroll Area Styling */
+.scroll-area {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent !important;
+    min-height: 0 !important;
+    padding: 12px 24px 24px !important;
+}
+
+.scroll-area::-webkit-scrollbar {
+    width: 8px !important;
+}
+
+.scroll-area::-webkit-scrollbar-track {
+    background: transparent !important;
+}
+
+.scroll-area::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, black 20%, transparent) !important;
+    border-radius: 4px !important;
+}
+
+.scroll-area::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, black 30%, transparent) !important;
+}
+
+/* MapLibre Popup Customization - Light Liquid Glass */
+.maplibregl-popup-content {
+    background: color-mix(in srgb, white 45%, transparent) !important;
+    backdrop-filter: blur(30px) saturate(150%) brightness(105%) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(150%) brightness(105%) !important;
+    border-radius: 16px !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 25%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 90%, transparent),
+        0 4px 16px rgba(0, 0, 0, 0.15) !important;
+    padding: 14px 18px !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif !important;
+    color: rgba(0, 0, 0, 0.85) !important;
+    position: relative !important;
+    border: none !important;
+}
+
+.maplibregl-popup-content strong {
+    color: rgba(0, 0, 0, 0.95) !important;
+    text-shadow: none !important;
+    font-weight: 700 !important;
+}
+
+.maplibregl-popup-tip {
+    display: none !important;
+}
+
+.maplibregl-popup-close-button {
+    font-size: 20px !important;
+    color: rgba(0, 0, 0, 0.5) !important;
+    padding: 4px !important;
+    width: 24px !important;
+    height: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    transition: all 0.2s !important;
+    right: 8px !important;
+    top: 8px !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.maplibregl-popup-close-button:hover {
+    background: color-mix(in srgb, black 10%, transparent) !important;
+    color: rgba(0, 0, 0, 0.8) !important;
+}
+
+/* MapLibre Control Position - 10px Offset */
+.maplibregl-ctrl-bottom-right {
+    margin-right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+    margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Custom Map Controls Dock - Matching Bottom Dock */
+.glass-controls-dock {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 10px !important;
+    border-radius: 20px !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 6px 16px 0px color-mix(in srgb, black 16%, transparent) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+/* Collapsed state - hide zoom buttons */
+.glass-controls-dock[data-collapsed="true"] .zoom-button {
+    opacity: 0 !important;
+    transform: scale(0) !important;
+    width: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+}
+
+/* Collapsed state - adjust dock size */
+.glass-controls-dock[data-collapsed="true"] {
+    gap: 0 !important;
+}
+
+.glass-control-button {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    border: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.5) !important;
+    cursor: pointer !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    position: relative !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Reset button animations */
+.glass-control-button.reset-button-animate {
+    animation: scaleInButton 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+
+.glass-control-button.reset-button-hide {
+    animation: scaleOutButton 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+}
+
+@keyframes scaleInButton {
+    from {
+        transform: scale(0);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes scaleOutButton {
+    from {
+        transform: scale(1);
+        opacity: 1;
+    }
+    to {
+        transform: scale(0);
+        opacity: 0;
+    }
+}
+
+.glass-control-button:hover {
+    color: rgba(0, 0, 0, 0.7) !important;
+}
+
+.glass-control-button:active,
+.glass-control-button[data-active="true"] {
+    background: color-mix(in srgb, white 50%, transparent) !important;
+    backdrop-filter: blur(8px) saturate(150%) brightness(120%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(120%) !important;
+    color: rgba(0, 0, 0, 0.85) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 25%, transparent),
+        inset 2px 1px 0px -1px color-mix(in srgb, white 95%, transparent),
+        inset -1.5px -1px 0px -1px color-mix(in srgb, white 90%, transparent),
+        inset -2px -6px 1px -5px color-mix(in srgb, white 70%, transparent),
+        inset -1px 2px 3px -1px color-mix(in srgb, black 20%, transparent),
+        inset 0px -4px 1px -2px color-mix(in srgb, black 10%, transparent),
+        0px 3px 6px 0px color-mix(in srgb, black 16%, transparent) !important;
+}
+
+.glass-control-button[data-active="true"]:hover {
+    color: rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Icon styling for active buttons */
+.glass-control-button[data-active="true"] img {
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.85) !important;
+}
+
+/* Search Input Styling */
+.search-input {
+    width: 100% !important;
+    padding: 14px 18px !important;
+    border-radius: 12px !important;
+    border: none !important;
+    background: color-mix(in srgb, white 50%, transparent) !important;
+    backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 25%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 90%, transparent),
+        0 2px 8px rgba(0, 0, 0, 0.08) !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif !important;
+    font-size: 15px !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+
+.search-input::placeholder {
+    color: rgba(0, 0, 0, 0.4) !important;
+}
+
+.search-input:focus {
+    background: color-mix(in srgb, white 60%, transparent) !important;
+    box-shadow:
+        inset 0 0 0 2px color-mix(in srgb, #3b82f6 60%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 90%, transparent),
+        0 4px 12px rgba(59, 130, 246, 0.15) !important;
+}
+
+/* Search Results Styling */
+.search-results {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+}
+
+.search-result-item {
+    padding: 14px 16px !important;
+    border-radius: 10px !important;
+    background: color-mix(in srgb, white 40%, transparent) !important;
+    backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    text-align: left !important;
+    width: 100% !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 20%, transparent),
+        0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.search-result-item:hover {
+    background: color-mix(in srgb, white 55%, transparent) !important;
+    transform: translateX(4px) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 30%, transparent),
+        0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+.search-result-name {
+    font-weight: 600 !important;
+    font-size: 15px !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    margin-bottom: 2px !important;
+}
+
+.search-result-address {
+    font-size: 13px !important;
+    color: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Routing Modal Styles */
+.routing-modal {
+    position: fixed !important;
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 90% !important;
+    max-width: 500px !important;
+    max-height: 70vh !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    border-radius: 28px !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 16px 48px 0px color-mix(in srgb, black 32%, transparent) !important;
+    z-index: 1000 !important;
+    animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    pointer-events: auto !important;
+}
+
+.routing-modal.collapsed {
+    max-height: auto !important;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateX(-50%) translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+}
+
+.routing-inputs {
+    flex-shrink: 0 !important;
+}
+
+.routing-close-btn {
+    position: absolute !important;
+    top: 12px !important;
+    right: 12px !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: color-mix(in srgb, white 40%, transparent) !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 20px !important;
+    color: rgba(0, 0, 0, 0.7) !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    font-weight: 300 !important;
+    line-height: 1 !important;
+    padding: 0 !important;
+}
+
+.routing-close-btn:hover {
+    background: color-mix(in srgb, white 60%, transparent) !important;
+    transform: scale(1.1) !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+}
+
+.routing-close-btn:active {
+    transform: scale(0.95) !important;
+}
+
+.route-item {
+    padding: 16px 20px !important;
+    border: none !important;
+    background: color-mix(in srgb, white 40%, transparent) !important;
+    backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(105%) !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    cursor: pointer !important;
+    position: relative !important;
+    z-index: 2 !important;
+    border-radius: 12px !important;
+    margin: 4px 0 !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 20%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 80%, transparent),
+        0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    text-align: left !important;
+    width: 100% !important;
+}
+
+.route-item:hover {
+    background: color-mix(in srgb, white 55%, transparent) !important;
+    transform: translateX(6px) scale(1.02) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 30%, transparent),
+        inset 1px 1px 0px -0.5px color-mix(in srgb, white 90%, transparent),
+        0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+.route-item:active,
+.route-item.selected {
+    background: color-mix(in srgb, #3b82f6 40%, transparent) !important;
+    transform: translateX(4px) scale(1.01) !important;
+}
+
+.expand-collapse-btn:hover {
+    background: color-mix(in srgb, white 45%, transparent) !important;
+}
+
+.expand-collapse-btn:active {
+    background: color-mix(in srgb, white 55%, transparent) !important;
+}
+
+/* Speedometer Display */
+.speedometer-display {
+    position: fixed !important;
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+    right: calc(20px + env(safe-area-inset-right, 0px)) !important;
+    z-index: 1001 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 12px 16px !important;
+    border-radius: 20px !important;
+    background: color-mix(in srgb, #bbbbbc 12%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, white 10%, transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, white 90%, transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, white 80%, transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, white 60%, transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, black 24%, transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, black 40%, transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, black 40%, transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, black 20%, transparent),
+        0px 6px 16px 0px color-mix(in srgb, black 16%, transparent) !important;
+    animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.speedometer-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+}
+
+.speedometer-icon-img {
+    width: 20px !important;
+    height: 20px !important;
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.7) !important;
+}
+
+.speedometer-value {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    letter-spacing: -0.5px !important;
+    line-height: 1 !important;
+}
+
+.speedometer-unit {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.6) !important;
+    line-height: 1 !important;
+}
+
