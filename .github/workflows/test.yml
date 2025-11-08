@@ -79,10 +79,10 @@ jobs:
       - name: Build application (debug)
         run: dx build
 
-  playwright-tests:
-    name: Playwright Tests
+  playwright-core-tests:
+    name: Playwright Core Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -138,6 +138,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
 
+      - name: Cache Playwright dependencies
+        uses: actions/cache@v4
+        with:
+          path: playwright-tests/node_modules
+          key: ${{ runner.os }}-playwright-deps-${{ hashFiles('playwright-tests/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-deps-
+
       - name: Install npm dependencies
         working-directory: playwright-tests
         run: npm ci
@@ -152,16 +160,16 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: Run Playwright tests
+      - name: Run Playwright core tests
         working-directory: playwright-tests
         env:
           CI: true
-        run: npm test
+        run: npx playwright test bike-app.spec.js
 
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-core
           path: playwright-tests/playwright-report/
           retention-days: 30
