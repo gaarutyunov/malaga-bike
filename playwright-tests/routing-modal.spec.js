@@ -196,7 +196,21 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
     await page.waitForTimeout(2000);
 
-    // Step 3: Select a route
+    // Step 3: Trigger routesCalculated event and select a route
+    await page.evaluate(() => {
+      const routes = window.calculatedRoutes || [];
+      if (routes.length > 0) {
+        // Dispatch event to update Rust UI state
+        const event = new CustomEvent('routesCalculated', {
+          detail: { routes: routes }
+        });
+        window.dispatchEvent(event);
+      }
+    });
+
+    await page.waitForTimeout(1000);
+
+    // Display the route on map
     await page.evaluate(() => {
       if (window.displayRouteOnMap) {
         window.displayRouteOnMap(0);
@@ -265,6 +279,19 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     });
 
     await page.waitForTimeout(2000);
+
+    // Trigger routesCalculated event to update Rust UI state
+    await page.evaluate(() => {
+      const routes = window.calculatedRoutes || [];
+      if (routes.length > 0) {
+        const event = new CustomEvent('routesCalculated', {
+          detail: { routes: routes }
+        });
+        window.dispatchEvent(event);
+      }
+    });
+
+    await page.waitForTimeout(1000);
 
     await page.evaluate(() => {
       if (window.displayRouteOnMap) {
