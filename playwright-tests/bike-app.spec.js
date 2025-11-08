@@ -17,19 +17,12 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     const mapCanvas = page.locator("#webgl-canvas");
     await expect(mapCanvas).toBeVisible({ timeout: 30000 });
 
-    // Wait for bike lanes data to load
-    await page.waitForTimeout(5000);
-
-    // Verify bike lanes are displayed by checking for data source
-    const bikeLanesPresent = await page.evaluate(() => {
+    // Wait for bike lanes data to load by polling hasSource
+    await page.waitForFunction(() => {
       const map = window.malagaBikeMap;
       if (!map) return false;
-
-      // Check if bike lanes source exists (hasSource method for WebGL renderer)
       return map.hasSource('bike-lanes');
-    });
-
-    expect(bikeLanesPresent).toBe(true);
+    }, { timeout: 15000 });
 
     // Verify zoom controls are present
     const zoomControls = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button");
@@ -83,7 +76,12 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     // Wait for map to be fully loaded
     const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
-    await page.waitForTimeout(5000);
+
+    // Wait for data to load
+    await page.waitForFunction(() => {
+      const map = window.malagaBikeMap;
+      return map && map.hasSource && map.hasSource('bike-lanes');
+    }, { timeout: 15000 });
 
     // Enable location follow mode by clicking location button
     const locationButton = page.locator(".location-button");
@@ -140,7 +138,12 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     // Wait for map to be fully loaded
     const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
-    await page.waitForTimeout(5000);
+
+    // Wait for data to load
+    await page.waitForFunction(() => {
+      const map = window.malagaBikeMap;
+      return map && map.hasSource && map.hasSource('bike-lanes');
+    }, { timeout: 15000 });
 
     // Get initial user location
     const userLocation = await page.evaluate(() => {
