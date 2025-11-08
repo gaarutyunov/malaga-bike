@@ -28,11 +28,16 @@ pub fn updateUserMarker(_map_id: String, lat: f32, lng: f32) {
 // Create JavaScript-accessible API
 #[wasm_bindgen]
 #[derive(Clone)]
+#[allow(clippy::type_complexity)]
 pub struct WebGLMapAPI {
     renderer: Rc<RefCell<WebGLRenderer>>,
     has_data: Rc<RefCell<bool>>,
     user_location: Rc<RefCell<Option<(f32, f32)>>>,
     location_follow_enabled: Rc<RefCell<bool>>,
+    // Routing state
+    route_layers: Rc<RefCell<std::collections::HashMap<String, bool>>>,
+    current_route: Rc<RefCell<Option<Vec<(f32, f32)>>>>,
+    destination_marker: Rc<RefCell<Option<(f32, f32)>>>,
 }
 
 #[wasm_bindgen]
@@ -97,6 +102,59 @@ impl WebGLMapAPI {
     pub fn has_layer(&self, _name: &str) -> bool {
         // Return true if data is loaded
         *self.has_data.borrow()
+    }
+
+    #[wasm_bindgen(js_name = getLayer)]
+    pub fn get_layer(&self, name: &str) -> JsValue {
+        // Check if layer exists in route_layers
+        if self.route_layers.borrow().contains_key(name) {
+            // Return a truthy value (non-undefined) to indicate layer exists
+            let obj = js_sys::Object::new();
+            js_sys::Reflect::set(&obj, &"id".into(), &JsValue::from_str(name)).unwrap();
+            obj.into()
+        } else {
+            JsValue::UNDEFINED
+        }
+    }
+
+    #[wasm_bindgen(js_name = addRouteLayer)]
+    pub fn add_route_layer(&self, name: &str, route_coords: JsValue) {
+        // Parse route coordinates from JavaScript array
+        if let Ok(coords_array) = route_coords.dyn_into::<js_sys::Array>() {
+            let mut route = Vec::new();
+            for i in 0..coords_array.length() {
+                if let Ok(point) = coords_array.get(i).dyn_into::<js_sys::Array>() {
+                    if point.length() >= 2 {
+                        let lng = point.get(0).as_f64().unwrap_or(0.0) as f32;
+                        let lat = point.get(1).as_f64().unwrap_or(0.0) as f32;
+                        route.push((lat, lng));
+                    }
+                }
+            }
+            if !route.is_empty() {
+                *self.current_route.borrow_mut() = Some(route);
+                self.route_layers
+                    .borrow_mut()
+                    .insert(name.to_string(), true);
+            }
+        }
+    }
+
+    #[wasm_bindgen(js_name = removeLayer)]
+    pub fn remove_layer(&self, name: &str) {
+        self.route_layers.borrow_mut().remove(name);
+        if name.starts_with("bike-route") || name == "destination-marker" {
+            *self.current_route.borrow_mut() = None;
+            *self.destination_marker.borrow_mut() = None;
+        }
+    }
+
+    #[wasm_bindgen(js_name = setDestinationMarker)]
+    pub fn set_destination_marker(&self, lat: f32, lng: f32) {
+        *self.destination_marker.borrow_mut() = Some((lat, lng));
+        self.route_layers
+            .borrow_mut()
+            .insert("destination-marker".to_string(), true);
     }
 
     #[wasm_bindgen(js_name = setUserLocation)]
@@ -226,6 +284,9 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                         has_data: has_data.clone(),
                         user_location: Rc::new(RefCell::new(None)),
                         location_follow_enabled: Rc::new(RefCell::new(false)),
+                        route_layers: Rc::new(RefCell::new(std::collections::HashMap::new())),
+                        current_route: Rc::new(RefCell::new(None)),
+                        destination_marker: Rc::new(RefCell::new(None)),
                     };
 
                     // Store in thread_local for updateUserMarker function

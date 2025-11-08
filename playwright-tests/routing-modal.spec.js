@@ -8,7 +8,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
     await page.waitForTimeout(5000);
   });
@@ -30,7 +30,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     expect(routingModeEnabled).toBe(true);
 
     // Step 2: Drop pin on map to set destination
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await mapContainer.click({ position: { x: 250, y: 350 } });
     await page.waitForTimeout(500);
 
@@ -108,7 +108,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     await expect(routingModal).toBeVisible({ timeout: 5000 });
 
     // Step 2: Drop pin on map to set destination
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await mapContainer.click({ position: { x: 250, y: 350 } });
     await page.waitForTimeout(500);
 
@@ -176,7 +176,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
   test("scenario 3: route selection then reset - verify clean state", async ({ page }) => {
     // Step 1: Open routing modal by clicking map
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await mapContainer.click({ position: { x: 300, y: 300 } });
     await page.waitForTimeout(1000);
 
@@ -272,7 +272,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
   test("scenario 4: complete movement flow - start, pause, resume, stop and verify history", async ({ page }) => {
     // Step 1: Open routing modal and select a route
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await mapContainer.click({ position: { x: 300, y: 300 } });
     await page.waitForTimeout(1000);
 

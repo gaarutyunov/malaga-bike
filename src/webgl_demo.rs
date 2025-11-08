@@ -1,6 +1,12 @@
 use crate::webgl_map_component::WebGLMap;
 use dioxus::prelude::*;
 
+// Static assets for routing
+const TURF_BUNDLE_JS: Asset = asset!("/assets/turf-bundle.js");
+const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
+const ROUTE_TRACKING_JS: Asset = asset!("/assets/route-tracking.js");
+const WEBGL_ROUTING_BRIDGE_JS: Asset = asset!("/assets/webgl-routing-bridge.js");
+
 // Demo app for WebGL renderer
 #[component]
 pub fn WebGLDemo() -> Element {
@@ -9,6 +15,12 @@ pub fn WebGLDemo() -> Element {
             name: "viewport",
             content: "width=device-width, initial-scale=1.0"
         }
+
+        // Load JavaScript dependencies
+        document::Script { src: TURF_BUNDLE_JS }
+        document::Script { src: DRAW_BIKE_LANES_JS }
+        document::Script { src: ROUTE_TRACKING_JS }
+        document::Script { src: WEBGL_ROUTING_BRIDGE_JS }
 
         style {
             r#"
