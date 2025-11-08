@@ -210,7 +210,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
     await page.waitForTimeout(1000);
 
-    // Display the route on map
+    // Display the route on map (this should set selected_route_index)
     await page.evaluate(() => {
       if (window.displayRouteOnMap) {
         window.displayRouteOnMap(0);
@@ -218,6 +218,16 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     });
 
     await page.waitForTimeout(1000);
+
+    // Trigger selectRoute event to set selected_route_index in Rust
+    await page.evaluate(() => {
+      const event = new CustomEvent('selectRoute', {
+        detail: { index: 0 }
+      });
+      window.dispatchEvent(event);
+    });
+
+    await page.waitForTimeout(500);
 
     // Verify route is displayed
     const routeDisplayed = await page.evaluate(() => {
@@ -227,8 +237,8 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     });
     expect(routeDisplayed).toBe(true);
 
-    // Step 4: Click reset button
-    const resetButton = page.locator(".dock-button.mode-button").filter({ hasText: "↺" });
+    // Step 4: Click reset button using ID selector
+    const resetButton = page.locator("#reset-button");
     await expect(resetButton).toBeVisible({ timeout: 5000 });
     await resetButton.click();
     await page.waitForTimeout(1000);
@@ -301,17 +311,27 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
 
     await page.waitForTimeout(1000);
 
+    // Trigger selectRoute event to set selected_route_index in Rust
+    await page.evaluate(() => {
+      const event = new CustomEvent('selectRoute', {
+        detail: { index: 0 }
+      });
+      window.dispatchEvent(event);
+    });
+
+    await page.waitForTimeout(500);
+
     // Step 2: Start tracking - verify Movement mode buttons
-    const confirmButton = page.locator(".dock-button.mode-button").filter({ hasText: "✓" });
+    const confirmButton = page.locator("#confirm-button");
     await expect(confirmButton).toBeVisible({ timeout: 5000 });
     await confirmButton.click();
     await page.waitForTimeout(1000);
 
     // Verify Movement mode buttons are displayed
-    const pauseButton = page.locator(".dock-button.mode-button").filter({ hasText: "⏸" });
+    const pauseButton = page.locator("#pause-button");
     await expect(pauseButton).toBeVisible({ timeout: 5000 });
 
-    const stopButton = page.locator(".dock-button.mode-button").filter({ hasText: /Stop/i });
+    const stopButton = page.locator("#stop-button");
     await expect(stopButton).toBeVisible({ timeout: 5000 });
 
     // Verify confirm button is gone
@@ -341,7 +361,7 @@ test.describe("Routing Modal - Essential E2E Tests", () => {
     expect(trackingPaused).toBe(true);
 
     // Verify resume button is visible
-    const resumeButton = page.locator(".dock-button.mode-button").filter({ hasText: "▶" });
+    const resumeButton = page.locator("#resume-button");
     await expect(resumeButton).toBeVisible({ timeout: 5000 });
 
     // Verify pause button is gone

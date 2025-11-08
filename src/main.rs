@@ -238,6 +238,32 @@ fn App() -> Element {
         callback.forget();
     });
 
+    // Listen for selectRoute event to set selected route index
+    use_effect(move || {
+        use wasm_bindgen::prelude::*;
+        use wasm_bindgen::JsCast;
+
+        let window = web_sys::window().expect("no global window exists");
+
+        let callback = Closure::wrap(Box::new(move |event: web_sys::Event| {
+            let custom_event = event.dyn_ref::<web_sys::CustomEvent>().unwrap();
+            let detail = custom_event.detail();
+
+            if let Ok(detail_obj) = detail.dyn_into::<js_sys::Object>() {
+                if let Ok(index_val) = js_sys::Reflect::get(&detail_obj, &"index".into()) {
+                    if let Some(index) = index_val.as_f64() {
+                        selected_route_index.set(Some(index as usize));
+                    }
+                }
+            }
+        }) as Box<dyn FnMut(_)>);
+
+        let _ = window
+            .add_event_listener_with_callback("selectRoute", callback.as_ref().unchecked_ref());
+
+        callback.forget();
+    });
+
     // Listen for map clicks to open routing modal
     use_effect(move || {
         use wasm_bindgen::prelude::*;
