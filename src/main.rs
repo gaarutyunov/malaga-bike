@@ -362,6 +362,17 @@ fn App() -> Element {
                             previous_button.set(active_button());
                             active_button.set(2);
                             show_routing.set(!show_routing());
+
+                            // Sync with window.routingModalOpen immediately
+                            let window = web_sys::window().expect("no global window exists");
+                            let is_open = show_routing();
+                            js_sys::Reflect::set(
+                                &window,
+                                &"routingModalOpen".into(),
+                                &JsValue::from(is_open),
+                            )
+                            .unwrap();
+
                             if show_routing() {
                                 modal_collapsed.set(false);
                                 app_mode.set(AppMode::RouteSelection);
