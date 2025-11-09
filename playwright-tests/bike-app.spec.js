@@ -10,70 +10,74 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await page.goto(BASE_URL);
 
     // Wait for the map container to be visible
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
 
-    // Check that MapLibre GL JS canvas is rendered
-    const mapCanvas = page.locator("#map-container canvas.maplibregl-canvas");
-    await expect(mapCanvas).toBeVisible({ timeout: 30000 });
-
-    // Wait for bike lanes data to load
-    await page.waitForTimeout(5000);
-
-    // Verify bike lanes are displayed by checking for GeoJSON layer sources
-    const bikeLanesPresent = await page.evaluate(() => {
+    // Wait for bike lanes data to load by polling hasSource
+    await page.waitForFunction(() => {
       const map = window.malagaBikeMap;
       if (!map) return false;
+      return map.hasSource('bike-lanes');
+    }, { timeout: 15000 });
 
-      // Check if bike lanes source exists
-      const source = map.getSource('bike-lanes');
-      return source !== undefined;
-    });
-
-    expect(bikeLanesPresent).toBe(true);
-
-    // Verify map controls are present
-    const controls = page.locator(".glass-control-button");
-    await expect(controls.first()).toBeVisible({ timeout: 10000 });
+    // Verify zoom controls are present (WebGL custom controls)
+    const zoomControls = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button");
+    await expect(zoomControls.first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("routing modal opens when map is clicked", async ({ page }) => {
+  test("zoom controls work correctly", async ({ page }) => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
     await page.waitForTimeout(5000);
 
-    // Click on the map to open routing modal
-    await mapContainer.click({ position: { x: 300, y: 300 } });
-    await page.waitForTimeout(1000);
-
-    // Verify routing modal appears
-    const routingModal = page.locator(".routing-modal");
-    await expect(routingModal).toBeVisible({ timeout: 5000 });
-
-    // Verify modal has "From" and "To" fields
-    const fromField = page.locator("text=From");
-    await expect(fromField).toBeVisible({ timeout: 2000 });
-
-    const toField = page.locator("text=To");
-    await expect(toField).toBeVisible({ timeout: 2000 });
-
-    // Verify routing mode is enabled
-    const routingModeEnabled = await page.evaluate(() => {
-      return window.routingModalOpen === true;
+    // Get initial zoom level
+    const initialZoom = await page.evaluate(() => {
+      const map = window.malagaBikeMap;
+      return map.getZoom();
     });
-    expect(routingModeEnabled).toBe(true);
+
+    // Find and click zoom in button (first button in WebGL controls)
+    const zoomInButton = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button").first();
+    await zoomInButton.click();
+    await page.waitForTimeout(500);
+
+    // Verify zoom increased
+    const zoomAfterIn = await page.evaluate(() => {
+      const map = window.malagaBikeMap;
+      return map.getZoom();
+    });
+
+    expect(zoomAfterIn).toBeGreaterThan(initialZoom);
+
+    // Find and click zoom out button (second button in WebGL controls)
+    const zoomOutButton = page.locator("div[style*='position: absolute'][style*='top: 10px'][style*='right: 10px'] button").nth(1);
+    await zoomOutButton.click();
+    await page.waitForTimeout(500);
+
+    // Verify zoom decreased
+    const zoomAfterOut = await page.evaluate(() => {
+      const map = window.malagaBikeMap;
+      return map.getZoom();
+    });
+
+    expect(zoomAfterOut).toBeLessThan(zoomAfterIn);
   });
 
   test("when location changes the screen position updates", async ({ page }) => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
-    await page.waitForTimeout(5000);
+
+    // Wait for data to load
+    await page.waitForFunction(() => {
+      const map = window.malagaBikeMap;
+      return map && map.hasSource && map.hasSource('bike-lanes');
+    }, { timeout: 15000 });
 
     // Enable location follow mode by clicking location button
     const locationButton = page.locator(".location-button");
@@ -128,9 +132,14 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await page.goto(BASE_URL);
 
     // Wait for map to be fully loaded
-    const mapContainer = page.locator("#map-container");
+    const mapContainer = page.locator("#webgl-map-container");
     await expect(mapContainer).toBeVisible({ timeout: 30000 });
-    await page.waitForTimeout(5000);
+
+    // Wait for data to load
+    await page.waitForFunction(() => {
+      const map = window.malagaBikeMap;
+      return map && map.hasSource && map.hasSource('bike-lanes');
+    }, { timeout: 15000 });
 
     // Get initial user location
     const userLocation = await page.evaluate(() => {
@@ -169,8 +178,8 @@ test.describe("Malaga Bike App - Simplified E2E Tests", () => {
     await expect(locationButton).toBeVisible({ timeout: 10000 });
     await locationButton.click();
 
-    // Wait for flyTo animation to complete
-    await page.waitForTimeout(2000);
+    // Wait for animation to complete
+    await page.waitForTimeout(1000);
 
     // Verify map is now centered on user location
     const centerAfterRefocus = await page.evaluate(() => {
