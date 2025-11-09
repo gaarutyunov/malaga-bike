@@ -1641,6 +1641,9 @@
         window.malagaBikeGraph = graph;
     }
 
+    // Expose initBikeLaneGraph globally for WebGL routing bridge
+    window.initBikeLaneGraph = initBikeLaneGraph;
+
     // Build graph where nodes are lanes and edges are connections between lanes
     function buildLaneGraph(data) {
         const lanesByVertex = {}; // vertex key -> array of lane indices using this vertex
@@ -2183,6 +2186,25 @@
         // Calculate estimated duration (assuming average bike speed of 15 km/h)
         const durationMinutes = (totalDistance / 1000) / 15 * 60;
 
+        // Build coordinates array for the route
+        const coordinates = [];
+
+        // Add start point to start lane connection
+        coordinates.push([start.lng, start.lat]);
+        coordinates.push([startLanePoint.lng, startLanePoint.lat]);
+
+        // Add all lane coordinates
+        for (const laneInfo of routeLanes) {
+            const laneCoords = extractCoordinates(laneInfo.feature.geometry);
+            for (const coord of laneCoords) {
+                coordinates.push(coord);
+            }
+        }
+
+        // Add end lane to end point connection
+        coordinates.push([endLanePoint.lng, endLanePoint.lat]);
+        coordinates.push([end.lng, end.lat]);
+
         // Store the route
         window.calculatedRoutes = [{
             distance: totalDistance,
@@ -2191,7 +2213,8 @@
             startPoint: start,
             endPoint: end,
             startLanePoint: startLanePoint,
-            endLanePoint: endLanePoint
+            endLanePoint: endLanePoint,
+            coordinates: coordinates
         }];
 
         console.log('Route calculated:', {

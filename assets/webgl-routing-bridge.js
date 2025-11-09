@@ -7,6 +7,30 @@
 window.routingModalOpen = false;
 window.calculatedRoutes = [];
 
+// Load bike lanes data for routing (without rendering - WebGL handles that)
+async function loadBikeLanesDataForRouting() {
+    try {
+        const response = await fetch('/assets/carriles-bici.geojson');
+        const data = await response.json();
+
+        console.log('Loaded bike lanes data:', data.features.length, 'features');
+
+        // Store globally for routing
+        window.malagaBikeLanesData = data;
+
+        // Initialize routing graph if the function exists
+        if (typeof window.initBikeLaneGraph === 'function') {
+            window.initBikeLaneGraph(window.malagaBikeMap, data);
+            console.log('Bike lane routing graph initialized');
+        } else {
+            console.warn('initBikeLaneGraph function not available yet, will retry...');
+            setTimeout(loadBikeLanesDataForRouting, 500);
+        }
+    } catch (error) {
+        console.error('Failed to load bike lanes data:', error);
+    }
+}
+
 // Setup function that will be called after WebGL map loads
 function setupWebGLRoutingBridge() {
     if (!window.malagaBikeMap) {
@@ -16,6 +40,9 @@ function setupWebGLRoutingBridge() {
     }
 
     const map = window.malagaBikeMap;
+
+    // Load bike lanes data for routing
+    loadBikeLanesDataForRouting();
 
     // Add displayRouteOnMap function
     window.displayRouteOnMap = function(routeIndex) {
