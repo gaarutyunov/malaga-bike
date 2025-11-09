@@ -7,29 +7,31 @@
 window.routingModalOpen = false;
 window.calculatedRoutes = [];
 
-// Load bike lanes data for routing (without rendering - WebGL handles that)
-async function loadBikeLanesDataForRouting() {
-    try {
-        const response = await fetch('/assets/carriles-bici.geojson');
-        const data = await response.json();
+// Initialize routing graph when bike lanes data is ready
+function initializeRoutingGraph() {
+    const data = window.malagaBikeLanesData;
+    const map = window.malagaBikeMap;
 
-        console.log('Loaded bike lanes data:', data.features.length, 'features');
+    if (!data || !map) {
+        console.warn('Bike lanes data or map not ready yet');
+        return;
+    }
 
-        // Store globally for routing
-        window.malagaBikeLanesData = data;
-
-        // Initialize routing graph if the function exists
-        if (typeof window.initBikeLaneGraph === 'function') {
-            window.initBikeLaneGraph(window.malagaBikeMap, data);
-            console.log('Bike lane routing graph initialized');
-        } else {
-            console.warn('initBikeLaneGraph function not available yet, will retry...');
-            setTimeout(loadBikeLanesDataForRouting, 500);
-        }
-    } catch (error) {
-        console.error('Failed to load bike lanes data:', error);
+    // Initialize routing graph if the function exists
+    if (typeof window.initBikeLaneGraph === 'function') {
+        window.initBikeLaneGraph(map, data);
+        console.log('Bike lane routing graph initialized with', data.features.length, 'features');
+    } else {
+        console.warn('initBikeLaneGraph function not available yet, will retry...');
+        setTimeout(initializeRoutingGraph, 500);
     }
 }
+
+// Listen for bike lanes data ready event from WebGL map
+window.addEventListener('bikeLanesDataReady', function() {
+    console.log('Received bikeLanesDataReady event');
+    initializeRoutingGraph();
+});
 
 // Setup function that will be called after WebGL map loads
 function setupWebGLRoutingBridge() {
@@ -41,8 +43,12 @@ function setupWebGLRoutingBridge() {
 
     const map = window.malagaBikeMap;
 
-    // Load bike lanes data for routing
-    loadBikeLanesDataForRouting();
+    // If data is already loaded (race condition), initialize now
+    if (window.malagaBikeLanesData) {
+        console.log('Bike lanes data already loaded, initializing routing graph');
+        initializeRoutingGraph();
+    }
+    // Otherwise, the bikeLanesDataReady event listener will handle it
 
     // Add displayRouteOnMap function
     window.displayRouteOnMap = function(routeIndex) {

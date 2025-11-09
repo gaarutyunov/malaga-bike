@@ -346,6 +346,20 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                                 renderer_rc.borrow_mut().center_lon = lon;
                             }
 
+                            // Expose data to JavaScript for routing
+                            let window = web_sys::window().unwrap();
+                            if let Ok(data_js) = serde_wasm_bindgen::to_value(&data) {
+                                js_sys::Reflect::set(
+                                    &window,
+                                    &"malagaBikeLanesData".into(),
+                                    &data_js,
+                                )
+                                .unwrap();
+                                web_sys::console::log_1(
+                                    &"Bike lanes data exposed to window.malagaBikeLanesData".into(),
+                                );
+                            }
+
                             geojson_data.set(Some(data));
                             loading.set(false);
 
@@ -358,6 +372,10 @@ pub fn WebGLMap(geojson_url: String) -> Element {
 
                             // Update API has_data flag (no need to recreate API)
                             *has_data.borrow_mut() = true;
+
+                            // Dispatch event to signal data is ready for routing
+                            let event = web_sys::CustomEvent::new("bikeLanesDataReady").unwrap();
+                            window.dispatch_event(&event).unwrap();
                         }
                         Err(e) => {
                             error.set(Some(format!("Failed to load GeoJSON: {}", e)));
