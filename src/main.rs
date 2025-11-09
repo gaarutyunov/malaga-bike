@@ -11,6 +11,12 @@ use wasm_bindgen::JsValue;
 #[allow(dead_code)]
 const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
 
+// JavaScript dependencies for routing
+const TURF_BUNDLE_JS: Asset = asset!("/assets/turf-bundle.js");
+const DRAW_BIKE_LANES_JS: Asset = asset!("/assets/draw-bike-lanes.js");
+const ROUTE_TRACKING_JS: Asset = asset!("/assets/route-tracking.js");
+const WEBGL_ROUTING_BRIDGE_JS: Asset = asset!("/assets/webgl-routing-bridge.js");
+
 // Icon assets
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
@@ -285,6 +291,12 @@ fn App() -> Element {
             content: "width=device-width, initial-scale=1.0, viewport-fit=cover"
         }
 
+        // Load JavaScript dependencies for routing
+        document::Script { src: TURF_BUNDLE_JS }
+        document::Script { src: DRAW_BIKE_LANES_JS }
+        document::Script { src: ROUTE_TRACKING_JS }
+        document::Script { src: WEBGL_ROUTING_BRIDGE_JS }
+
         style {
             {include_str!("../assets/styles.css")}
         }
@@ -294,7 +306,9 @@ fn App() -> Element {
             style: "width: 100vw; height: 100vh; position: fixed; top: 0; left: 0;",
 
             // WebGL Map Component
-            webgl_demo::WebGLDemo {}
+            webgl_map_component::WebGLMap {
+                geojson_url: "/assets/carriles-bici.geojson".to_string()
+            }
 
             // Speedometer display
             if let Some(speed_ms) = user_speed() {
