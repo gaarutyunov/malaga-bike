@@ -412,6 +412,35 @@ pub fn WebGLMap(geojson_url: String) -> Element {
         }
     };
 
+    let on_click = move |evt: Event<MouseData>| {
+        // Dispatch mapClickedForRouting event with lat/lng
+        if let Some(renderer_rc) = renderer.read().as_ref() {
+            let r = renderer_rc.borrow();
+
+            // Convert screen coordinates to lat/lng
+            let (lat, lng) = r.screen_to_lat_lon(
+                evt.page_coordinates().x as f32,
+                evt.page_coordinates().y as f32,
+            );
+
+            drop(r);
+
+            // Dispatch custom event
+            let window = web_sys::window().unwrap();
+            let event_init = web_sys::CustomEventInit::new();
+            let detail = js_sys::Object::new();
+            js_sys::Reflect::set(&detail, &"lat".into(), &(lat as f64).into()).unwrap();
+            js_sys::Reflect::set(&detail, &"lng".into(), &(lng as f64).into()).unwrap();
+            event_init.set_detail(&detail.into());
+
+            let event =
+                web_sys::CustomEvent::new_with_event_init_dict("mapClickedForRouting", &event_init)
+                    .unwrap();
+
+            window.dispatch_event(&event).unwrap();
+        }
+    };
+
     let on_wheel = move |evt: Event<WheelData>| {
         evt.stop_propagation();
 
@@ -485,6 +514,7 @@ pub fn WebGLMap(geojson_url: String) -> Element {
                 onmousedown: on_mousedown,
                 onmousemove: on_mousemove,
                 onmouseup: on_mouseup,
+                onclick: on_click,
                 onwheel: on_wheel,
             }
 
