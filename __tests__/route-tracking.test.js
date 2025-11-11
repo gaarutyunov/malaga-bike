@@ -412,4 +412,487 @@ describe('Route Tracking Module', () => {
             expect(result).toBe('-100 m');
         });
     });
+
+    describe('Export/Import Routes', () => {
+        let mockAlert;
+        let mockCreateElement;
+        let mockClick;
+        let mockCreateObjectURL;
+        let mockRevokeObjectURL;
+
+        beforeEach(() => {
+            // Mock alert
+            mockAlert = jest.fn();
+            global.alert = mockAlert;
+
+            // Mock document.createElement for download link
+            mockClick = jest.fn();
+            const mockLink = {
+                href: '',
+                download: '',
+                click: mockClick
+            };
+            mockCreateElement = jest.fn(() => mockLink);
+            document.createElement = mockCreateElement;
+            document.body.appendChild = jest.fn();
+            document.body.removeChild = jest.fn();
+
+            // Mock URL.createObjectURL and revokeObjectURL
+            mockCreateObjectURL = jest.fn(() => 'blob:mock-url');
+            mockRevokeObjectURL = jest.fn();
+            global.URL.createObjectURL = mockCreateObjectURL;
+            global.URL.revokeObjectURL = mockRevokeObjectURL;
+        });
+
+        describe('exportRoutes', () => {
+            test('exports routes as GeoJSON FeatureCollection', () => {
+                const mockRoutes = [
+                    {
+                        id: '123',
+                        name: 'Test Route 1',
+                        startTime: 1234567890000,
+                        endTime: 1234567950000,
+                        coordinates: [
+                            { lng: -4.4214, lat: 36.7213 },
+                            { lng: -4.4224, lat: 36.7223 }
+                        ],
+                        distance: 1000,
+                        duration: 60000,
+                        averageSpeed: 16.67,
+                        pointCount: 2
+                    }
+                ];
+                localStorage.setItem('malaga_bike_routes', JSON.stringify(mockRoutes));
+
+                window.exportRoutes();
+
+                // Check that Blob was created with correct data
+                expect(mockCreateObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+                expect(mockCreateElement).toHaveBeenCalledWith('a');
+                expect(mockClick).toHaveBeenCalled();
+                expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+                expect(mockAlert).toHaveBeenCalledWith('Successfully exported 1 route(s)');
+            });
+
+            test('shows alert when no routes to export', () => {
+                localStorage.clear();
+
+                window.exportRoutes();
+
+                expect(mockAlert).toHaveBeenCalledWith('No routes to export');
+                expect(mockCreateObjectURL).not.toHaveBeenCalled();
+            });
+
+            test('exports multiple routes correctly', () => {
+                const mockRoutes = [
+                    {
+                        id: '1',
+                        name: 'Route 1',
+                        coordinates: [{ lng: -4.4214, lat: 36.7213 }],
+                        distance: 1000,
+                        duration: 60000,
+                        averageSpeed: 16.67,
+                        pointCount: 1
+                    },
+                    {
+                        id: '2',
+                        name: 'Route 2',
+                        coordinates: [{ lng: -4.4224, lat: 36.7223 }],
+                        distance: 2000,
+                        duration: 120000,
+                        averageSpeed: 16.67,
+                        pointCount: 1
+                    }
+                ];
+                localStorage.setItem('malaga_bike_routes', JSON.stringify(mockRoutes));
+
+                window.exportRoutes();
+
+                expect(mockAlert).toHaveBeenCalledWith('Successfully exported 2 route(s)');
+            });
+
+            test('handles export errors gracefully', () => {
+                localStorage.setItem('malaga_bike_routes', JSON.stringify([{
+                    id: '1',
+                    name: 'Test',
+                    coordinates: [{ lng: -4.4214, lat: 36.7213 }]
+                }]));
+
+                // Force an error
+                mockCreateObjectURL.mockImplementation(() => {
+                    throw new Error('Export failed');
+                });
+
+                window.exportRoutes();
+
+                expect(mockAlert).toHaveBeenCalledWith('Error exporting routes: Export failed');
+            });
+        });
+
+        describe('importRoutes', () => {
+            let mockFileInput;
+            let mockFileReader;
+            let fileReaderOnLoad;
+
+            beforeEach(() => {
+                // Mock file input
+                mockFileInput = {
+                    type: '',
+                    accept: '',
+                    style: { display: '' },
+                    onchange: null,
+                    click: jest.fn()
+                };
+
+                mockCreateElement.mockReturnValue(mockFileInput);
+
+                // Mock FileReader
+                mockFileReader = {
+                    onload: null,
+                    onerror: null,
+                    readAsText: jest.fn(function() {
+                        // Simulate async file reading
+                        setTimeout(() => {
+                            if (this.onload) {
+                                this.onload({ target: { result: this._mockResult } });
+                            }
+                        }, 0);
+                    }),
+                    _mockResult: null
+                };
+
+                global.FileReader = jest.fn(() => mockFileReader);
+
+                // Mock populateRouteHistory
+                window.populateRouteHistory = jest.fn();
+            });
+
+            test('creates file input with correct attributes', () => {
+                window.importRoutes();
+
+                expect(mockFileInput.type).toBe('file');
+                expect(mockFileInput.accept).toBe('.json,.geojson');
+                expect(mockFileInput.style.display).toBe('none');
+                expect(mockFileInput.click).toHaveBeenCalled();
+            });
+
+            test('imports valid GeoJSON FeatureCollection', (done) => {
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            properties: {
+                                id: 'imported_1',
+                                name: 'Imported Route',
+                                distance: 1500,
+                                duration: 90000,
+                                averageSpeed: 16.67,
+                                pointCount: 3
+                            },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [
+                                    [-4.4214, 36.7213],
+                                    [-4.4224, 36.7223],
+                                    [-4.4234, 36.7233]
+                                ]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+
+                // Simulate file selection
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+
+                // Set the mock result
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    const savedRoutes = window.getSavedRoutes();
+                    expect(savedRoutes).toHaveLength(1);
+                    expect(savedRoutes[0].id).toBe('imported_1');
+                    expect(savedRoutes[0].name).toBe('Imported Route');
+                    expect(savedRoutes[0].distance).toBe(1500);
+                    expect(savedRoutes[0].coordinates).toHaveLength(3);
+                    expect(mockAlert).toHaveBeenCalledWith('Successfully imported 1 route(s)');
+                    done();
+                }, 50);
+            });
+
+            test('rejects invalid GeoJSON structure', (done) => {
+                const invalidGeojson = {
+                    type: 'InvalidType',
+                    features: []
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(invalidGeojson);
+
+                setTimeout(() => {
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        expect.stringContaining('File must contain a GeoJSON FeatureCollection')
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('rejects GeoJSON without features array', (done) => {
+                const invalidGeojson = {
+                    type: 'FeatureCollection'
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(invalidGeojson);
+
+                setTimeout(() => {
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        expect.stringContaining('FeatureCollection must have features array')
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('rejects features with invalid geometry', (done) => {
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            properties: {},
+                            geometry: {
+                                type: 'Point',
+                                coordinates: [-4.4214, 36.7213]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        expect.stringContaining('Feature must have LineString geometry')
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('skips duplicate routes when importing', (done) => {
+                // Set up existing route
+                const existingRoute = {
+                    id: 'existing_1',
+                    name: 'Existing Route',
+                    coordinates: [{ lng: -4.4214, lat: 36.7213 }],
+                    distance: 1000
+                };
+                localStorage.setItem('malaga_bike_routes', JSON.stringify([existingRoute]));
+
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            properties: { id: 'existing_1', name: 'Duplicate' },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4214, 36.7213]]
+                            }
+                        },
+                        {
+                            type: 'Feature',
+                            properties: { id: 'new_1', name: 'New Route' },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4224, 36.7223]]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    const savedRoutes = window.getSavedRoutes();
+                    expect(savedRoutes).toHaveLength(2);
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        expect.stringContaining('Successfully imported 1 route(s)\n1 duplicate(s) skipped')
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('shows message when all routes are duplicates', (done) => {
+                const existingRoute = {
+                    id: 'existing_1',
+                    name: 'Existing',
+                    coordinates: [{ lng: -4.4214, lat: 36.7213 }]
+                };
+                localStorage.setItem('malaga_bike_routes', JSON.stringify([existingRoute]));
+
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            properties: { id: 'existing_1' },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4214, 36.7213]]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        'All routes in the file already exist. No new routes imported.'
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('respects MAX_STORED_ROUTES limit', (done) => {
+                // Fill storage with 49 routes
+                const existingRoutes = Array.from({ length: 49 }, (_, i) => ({
+                    id: `route_${i}`,
+                    name: `Route ${i}`,
+                    coordinates: [{ lng: -4.4214, lat: 36.7213 }]
+                }));
+                localStorage.setItem('malaga_bike_routes', JSON.stringify(existingRoutes));
+
+                // Try to import 2 more routes (total would be 51)
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            properties: { id: 'new_1' },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4224, 36.7223]]
+                            }
+                        },
+                        {
+                            type: 'Feature',
+                            properties: { id: 'new_2' },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4234, 36.7233]]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    const savedRoutes = window.getSavedRoutes();
+                    expect(savedRoutes.length).toBeLessThanOrEqual(50);
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        expect.stringContaining('Reached maximum of 50 routes')
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('handles missing properties gracefully', (done) => {
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4214, 36.7213]]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    const savedRoutes = window.getSavedRoutes();
+                    expect(savedRoutes).toHaveLength(1);
+                    expect(savedRoutes[0].id).toMatch(/^imported_/);
+                    expect(savedRoutes[0].name).toBe('Imported Route');
+                    done();
+                }, 50);
+            });
+
+            test('handles invalid JSON in file', (done) => {
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = 'invalid json{';
+
+                setTimeout(() => {
+                    expect(mockAlert).toHaveBeenCalledWith(
+                        expect.stringContaining('Error importing routes')
+                    );
+                    done();
+                }, 50);
+            });
+
+            test('handles file read error', () => {
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+
+                // Trigger error callback
+                if (mockFileReader.onerror) {
+                    mockFileReader.onerror();
+                }
+
+                expect(mockAlert).toHaveBeenCalledWith('Error reading file');
+            });
+
+            test('does nothing when no file selected', () => {
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [] } });
+
+                expect(mockFileReader.readAsText).not.toHaveBeenCalled();
+            });
+
+            test('refreshes UI after successful import', (done) => {
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: [
+                        {
+                            type: 'Feature',
+                            properties: { id: 'test_1' },
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [[-4.4214, 36.7213]]
+                            }
+                        }
+                    ]
+                };
+
+                window.importRoutes();
+                mockFileInput.onchange({ target: { files: [new Blob()] } });
+                mockFileReader._mockResult = JSON.stringify(geojson);
+
+                setTimeout(() => {
+                    expect(window.populateRouteHistory).toHaveBeenCalled();
+                    done();
+                }, 50);
+            });
+        });
+    });
 });

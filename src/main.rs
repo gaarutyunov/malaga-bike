@@ -942,11 +942,40 @@ fn App() -> Element {
                         // Modal header
                         div {
                             class: "modal-header",
-                            h3 {
-                                "Route History"
+                            style: "display: flex; justify-content: space-between; align-items: center;",
+
+                            div {
+                                h3 {
+                                    "Route History"
+                                }
+                                p {
+                                    "{saved_routes_count()} saved route(s)"
+                                }
                             }
-                            p {
-                                "{saved_routes_count()} saved route(s)"
+
+                            // Export/Import buttons
+                            div {
+                                style: "display: flex; gap: 8px;",
+                                button {
+                                    id: "export-routes-button",
+                                    class: "icon-button",
+                                    style: "padding: 8px 12px; font-size: 14px;",
+                                    title: "Export all routes as GeoJSON",
+                                    onclick: move |_| {
+                                        web_export_routes();
+                                    },
+                                    "📤 Export"
+                                }
+                                button {
+                                    id: "import-routes-button",
+                                    class: "icon-button",
+                                    style: "padding: 8px 12px; font-size: 14px;",
+                                    title: "Import routes from GeoJSON file",
+                                    onclick: move |_| {
+                                        web_import_routes();
+                                    },
+                                    "📥 Import"
+                                }
                             }
                         }
 
@@ -1448,6 +1477,24 @@ fn web_populate_route_history() {
     let window = web_sys::window().expect("no global window exists");
     let _ = js_sys::Reflect::get(&window, &"populateRouteHistory".into()).and_then(|populate_fn| {
         js_sys::Reflect::apply(&populate_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_export_routes() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"exportRoutes".into()).and_then(|export_fn| {
+        js_sys::Reflect::apply(&export_fn.into(), &window, &js_sys::Array::new())
+    });
+}
+
+fn web_import_routes() {
+    use js_sys;
+
+    let window = web_sys::window().expect("no global window exists");
+    let _ = js_sys::Reflect::get(&window, &"importRoutes".into()).and_then(|import_fn| {
+        js_sys::Reflect::apply(&import_fn.into(), &window, &js_sys::Array::new())
     });
 }
 
