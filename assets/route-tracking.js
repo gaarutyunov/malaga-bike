@@ -776,5 +776,211 @@
         return `${kmh} km/h`;
     };
 
+    /**
+     * Convert a route to GeoJSON Feature
+     */
+    function routeToGeoJSON(route) {
+        // Convert coordinates array to GeoJSON LineString format [lng, lat]
+        const coordinates = route.coordinates.map(coord => [coord.lng, coord.lat]);
+
+        return {
+            type: 'Feature',
+            properties: {
+                id: route.id,
+                name: route.name,
+                startTime: route.startTime,
+                endTime: route.endTime,
+                distance: route.distance,
+                duration: route.duration,
+                averageSpeed: route.averageSpeed,
+                pointCount: route.pointCount
+            },
+            geometry: {
+                type: 'LineString',
+                coordinates: coordinates
+            }
+        };
+    }
+
+    /**
+     * Convert GeoJSON Feature back to route format
+     */
+    function geoJSONToRoute(feature) {
+        // Validate feature structure
+        if (!feature || feature.type !== 'Feature') {
+            throw new Error('Invalid GeoJSON feature');
+        }
+
+        if (!feature.geometry || feature.geometry.type !== 'LineString') {
+            throw new Error('Feature must have LineString geometry');
+        }
+
+        if (!feature.geometry.coordinates || !Array.isArray(feature.geometry.coordinates)) {
+            throw new Error('Feature must have coordinates array');
+        }
+
+        // Convert GeoJSON coordinates [lng, lat] back to our format
+        const coordinates = feature.geometry.coordinates.map(coord => ({
+            lng: coord[0],
+            lat: coord[1],
+            timestamp: null,
+            speed: null,
+            accuracy: null
+        }));
+
+        const props = feature.properties || {};
+
+        return {
+            id: props.id || `imported_${Date.now()}`,
+            name: props.name || 'Imported Route',
+            startTime: props.startTime || null,
+            endTime: props.endTime || null,
+            coordinates: coordinates,
+            distance: props.distance || 0,
+            duration: props.duration || 0,
+            averageSpeed: props.averageSpeed || 0,
+            pointCount: props.pointCount || coordinates.length
+        };
+    }
+
+    /**
+     * Export all routes as GeoJSON file
+     */
+    window.exportRoutes = function() {
+        try {
+            const routes = getSavedRoutes();
+
+            if (routes.length === 0) {
+                alert('No routes to export');
+                return;
+            }
+
+            // Convert routes to GeoJSON FeatureCollection
+            const geojson = {
+                type: 'FeatureCollection',
+                features: routes.map(routeToGeoJSON)
+            };
+
+            // Create blob and download
+            const blob = new Blob([JSON.stringify(geojson, null, 2)], {
+                type: 'application/json'
+            });
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            link.href = url;
+            link.download = `malaga-bike-routes-${timestamp}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            console.log(`Exported ${routes.length} route(s)`);
+            alert(`Successfully exported ${routes.length} route(s)`);
+        } catch (error) {
+            console.error('Error exporting routes:', error);
+            alert('Error exporting routes: ' + error.message);
+        }
+    };
+
+    /**
+     * Import routes from GeoJSON file
+     */
+    window.importRoutes = function() {
+        // Create hidden file input
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,.geojson';
+        input.style.display = 'none';
+
+        input.onchange = function(e) {
+            const file = e.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const geojson = JSON.parse(event.target.result);
+
+                    // Validate GeoJSON structure
+                    if (!geojson || geojson.type !== 'FeatureCollection') {
+                        throw new Error('File must contain a GeoJSON FeatureCollection');
+                    }
+
+                    if (!geojson.features || !Array.isArray(geojson.features)) {
+                        throw new Error('FeatureCollection must have features array');
+                    }
+
+                    // Convert features to routes
+                    const importedRoutes = geojson.features.map(geoJSONToRoute);
+
+                    if (importedRoutes.length === 0) {
+                        alert('No valid routes found in file');
+                        return;
+                    }
+
+                    // Get existing routes
+                    const existingRoutes = getSavedRoutes();
+                    const existingIds = new Set(existingRoutes.map(r => r.id));
+
+                    // Filter out duplicates and count them
+                    const newRoutes = importedRoutes.filter(r => !existingIds.has(r.id));
+                    const duplicateCount = importedRoutes.length - newRoutes.length;
+
+                    if (newRoutes.length === 0) {
+                        alert('All routes in the file already exist. No new routes imported.');
+                        return;
+                    }
+
+                    // Merge and save
+                    const mergedRoutes = [...existingRoutes, ...newRoutes];
+
+                    // Respect MAX_STORED_ROUTES limit
+                    if (mergedRoutes.length > MAX_STORED_ROUTES) {
+                        mergedRoutes.splice(MAX_STORED_ROUTES);
+                    }
+
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedRoutes));
+
+                    // Prepare success message
+                    let message = `Successfully imported ${newRoutes.length} route(s)`;
+                    if (duplicateCount > 0) {
+                        message += `\n${duplicateCount} duplicate(s) skipped`;
+                    }
+                    if (mergedRoutes.length === MAX_STORED_ROUTES) {
+                        message += `\nReached maximum of ${MAX_STORED_ROUTES} routes`;
+                    }
+
+                    console.log(message);
+                    alert(message);
+
+                    // Trigger route history refresh
+                    window.dispatchEvent(new CustomEvent('routesImported'));
+
+                    // Refresh the UI if the route history modal is open
+                    if (window.populateRouteHistory) {
+                        window.populateRouteHistory();
+                    }
+                } catch (error) {
+                    console.error('Error importing routes:', error);
+                    alert('Error importing routes: ' + error.message);
+                }
+            };
+
+            reader.onerror = function() {
+                alert('Error reading file');
+            };
+
+            reader.readAsText(file);
+        };
+
+        document.body.appendChild(input);
+        input.click();
+        document.body.removeChild(input);
+    };
+
     console.log('Route tracking module loaded');
 })();
