@@ -12,6 +12,7 @@
         }
 
         const routes = window.getSavedRoutes();
+        console.log('Populating route history with', routes.length, 'route(s)');
 
         // Clear existing content
         container.innerHTML = '';
@@ -30,6 +31,7 @@
             const item = createRouteHistoryItem(route, index);
             container.appendChild(item);
         });
+        console.log('Route history populated successfully');
     };
 
     /**
@@ -199,8 +201,17 @@
     const observer = new MutationObserver(function(mutations) {
         mutations.forEach(function(mutation) {
             mutation.addedNodes.forEach(function(node) {
+                // Check if the added node is the route-history-list itself
                 if (node.id === 'route-history-list') {
                     window.populateRouteHistory();
+                }
+                // Also check if the added node contains the route-history-list
+                // (needed for Dioxus which adds parent elements)
+                else if (node.nodeType === Node.ELEMENT_NODE) {
+                    const historyList = node.querySelector('#route-history-list');
+                    if (historyList) {
+                        window.populateRouteHistory();
+                    }
                 }
             });
         });

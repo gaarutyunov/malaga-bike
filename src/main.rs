@@ -511,8 +511,8 @@ fn App() -> Element {
                                     // Update saved routes count when opening history
                                     let count = web_get_saved_routes_count();
                                     saved_routes_count.set(count);
-                                    // Populate history list when opening
-                                    web_populate_route_history();
+                                    // Note: populateRouteHistory() will be called automatically
+                                    // by the MutationObserver once the DOM is ready
                                 } else {
                                     active_button.set(0);
                                 }
@@ -1468,15 +1468,6 @@ fn web_resume_route_tracking() {
     let window = web_sys::window().expect("no global window exists");
     let _ = js_sys::Reflect::get(&window, &"resumeRouteTracking".into()).and_then(|resume_fn| {
         js_sys::Reflect::apply(&resume_fn.into(), &window, &js_sys::Array::new())
-    });
-}
-
-fn web_populate_route_history() {
-    use js_sys;
-
-    let window = web_sys::window().expect("no global window exists");
-    let _ = js_sys::Reflect::get(&window, &"populateRouteHistory".into()).and_then(|populate_fn| {
-        js_sys::Reflect::apply(&populate_fn.into(), &window, &js_sys::Array::new())
     });
 }
 
