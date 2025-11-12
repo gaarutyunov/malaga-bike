@@ -215,12 +215,34 @@ html, body {
     opacity: 1 !important;
 }
 
+/* Position indicator for third button (history) */
+#dock-container[data-active="3"]::after {
+    translate: 136px 0 !important;
+    opacity: 1 !important;
+}
+
 /* Transform origin adjustments based on previous selection */
 #dock-container[data-previous="1"][data-active="2"]::after {
     transform-origin: left !important;
 }
 
 #dock-container[data-previous="2"][data-active="1"]::after {
+    transform-origin: right !important;
+}
+
+#dock-container[data-previous="2"][data-active="3"]::after {
+    transform-origin: left !important;
+}
+
+#dock-container[data-previous="3"][data-active="2"]::after {
+    transform-origin: right !important;
+}
+
+#dock-container[data-previous="1"][data-active="3"]::after {
+    transform-origin: left !important;
+}
+
+#dock-container[data-previous="3"][data-active="1"]::after {
     transform-origin: right !important;
 }
 
