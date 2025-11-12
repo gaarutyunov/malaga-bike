@@ -439,6 +439,7 @@ fn App() -> Element {
                         AppMode::Movement => "movement",
                         AppMode::Paused => "paused",
                     },
+                    "data-route-selected": if selected_route_index().is_some() { "true" } else { "false" },
 
                     // Left section: Permanent buttons
                     div {
@@ -484,6 +485,11 @@ fn App() -> Element {
                                             lng: loc.lng,
                                         }));
                                     }
+                                } else {
+                                    // Reset app mode when closing modal (if not actively tracking)
+                                    if app_mode() == AppMode::RouteSelection {
+                                        app_mode.set(AppMode::None);
+                                    }
                                 }
                             },
                             img {
@@ -504,6 +510,11 @@ fn App() -> Element {
                                 show_list.set(false);
                                 show_routing.set(false);
                                 show_history.set(!show_history());
+
+                                // Reset app mode if in route selection (but not if actively tracking)
+                                if app_mode() == AppMode::RouteSelection {
+                                    app_mode.set(AppMode::None);
+                                }
 
                                 // Set active button state based on modal visibility
                                 if show_history() {

@@ -165,7 +165,7 @@ html, body {
 }
 
 /* Show separator when mode buttons are present */
-#dock-container[data-mode="route-selection"] .dock-section-permanent::after,
+#dock-container[data-mode="route-selection"][data-route-selected="true"] .dock-section-permanent::after,
 #dock-container[data-mode="movement"] .dock-section-permanent::after,
 #dock-container[data-mode="paused"] .dock-section-permanent::after {
     display: block !important;
