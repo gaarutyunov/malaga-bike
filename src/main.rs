@@ -453,6 +453,7 @@ fn App() -> Element {
                                 previous_button.set(active_button());
                                 active_button.set(1);
                                 show_list.set(false);
+                                show_history.set(false);
                                 show_search.set(!show_search());
                             },
                             img {
@@ -472,6 +473,7 @@ fn App() -> Element {
                                 active_button.set(2);
                                 show_search.set(false);
                                 show_list.set(false);
+                                show_history.set(false);
                                 show_routing.set(!show_routing());
                                 if show_routing() {
                                     modal_collapsed.set(false);
