@@ -92,17 +92,19 @@
         const stats = document.createElement('div');
         stats.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid color-mix(in srgb, black 10%, transparent);';
 
+        const iconStyle = 'width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; opacity: 0.7;';
+
         const distance = document.createElement('div');
         distance.style.cssText = 'font-size: 14px; color: rgba(0,0,0,0.8);';
-        distance.innerHTML = `<strong>📏 ${window.formatDistance(route.distance)}</strong>`;
+        distance.innerHTML = `<strong><img src="${window.assetPaths.ruler}" alt="Distance" style="${iconStyle}"/>${window.formatDistance(route.distance)}</strong>`;
 
         const duration = document.createElement('div');
         duration.style.cssText = 'font-size: 14px; color: rgba(0,0,0,0.8);';
-        duration.innerHTML = `<strong>⏱️ ${window.formatDuration(route.duration)}</strong>`;
+        duration.innerHTML = `<strong><img src="${window.assetPaths.clock}" alt="Duration" style="${iconStyle}"/>${window.formatDuration(route.duration)}</strong>`;
 
         const speed = document.createElement('div');
         speed.style.cssText = 'font-size: 14px; color: rgba(0,0,0,0.8);';
-        speed.innerHTML = `<strong>🚴 ${window.formatSpeed(route.averageSpeed)}</strong>`;
+        speed.innerHTML = `<strong><img src="${window.assetPaths.bicycle}" alt="Speed" style="${iconStyle}"/>${window.formatSpeed(route.averageSpeed)}</strong>`;
 
         stats.appendChild(distance);
         stats.appendChild(duration);

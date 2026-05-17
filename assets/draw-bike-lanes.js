@@ -392,12 +392,12 @@
                                 };
                                 // Highlight the start lane in blue
                                 highlightSelectedLanes(map, [feature]);
-                                console.log(`\n🟢 START LANE SELECTED: Lane ${laneIndex} - ${laneName}`);
+                                console.log(`\n[START LANE SELECTED] Lane ${laneIndex} - ${laneName}`);
                                 console.log('Click another lane to calculate route...\n');
                             }
                             // If start lane already selected, use this as end and calculate route
                             else if (laneIndex !== window.selectedStartLane.index) {
-                                console.log(`🔴 END LANE SELECTED: Lane ${laneIndex} - ${laneName}\n`);
+                                console.log(`[END LANE SELECTED] Lane ${laneIndex} - ${laneName}\n`);
 
                                 // Highlight both start and end lanes in blue
                                 highlightSelectedLanes(map, [window.selectedStartLane.feature, feature]);
@@ -424,7 +424,7 @@
                                 // Reset selection
                                 window.selectedStartLane = null;
                             } else {
-                                console.log('⚠️  Same lane clicked - select a different end lane');
+                                console.log('[WARN] Same lane clicked - select a different end lane');
                             }
 
                             // Log detailed lane info
@@ -1065,7 +1065,9 @@
                 anchor: 'center'
             })
             .setLngLat([lng, lat])
-            .setPopup(new maplibregl.Popup().setHTML('📍 Your Location'))
+            .setPopup(new maplibregl.Popup().setHTML(
+                `<span style="display:inline-flex;align-items:center;gap:6px;"><img src="${window.assetPaths.pin}" alt="Pin" style="width:14px;height:14px;opacity:0.7;"/>Your Location</span>`
+            ))
             .addTo(map);
             console.log('User marker created successfully');
         }
@@ -1325,7 +1327,7 @@
         // Deactivate reset button
         window.setActiveControlButton(null);
 
-        console.log('✅ Route selection reset');
+        console.log('[OK] Route selection reset');
     };
 
     // Function to calculate and display a bike lane route
@@ -2063,7 +2065,7 @@
             }
         });
 
-        console.log(`✅ Route displayed on map with ${routeLanes.length} lane(s)`);
+        console.log(`[OK] Route displayed on map with ${routeLanes.length} lane(s)`);
     }
 
     // Get first coordinate of a feature
