@@ -1,31 +1,27 @@
-name: PR Preview Deploy
+name: PR Deploy
 
-# Deploys a pull request preview when a maintainer comments `/deploy` on the PR.
-# Previews are published to the `gh-pages` branch under `pr-preview/pr-<number>/`
-# and removed automatically when the PR is closed.
-#
-# Setup: GitHub Pages must be configured to deploy from the `gh-pages` branch
-# (Settings → Pages → Build and deployment → Source: "Deploy from a branch").
+# Deploys a pull request's build to GitHub Pages when a maintainer comments
+# `/deploy` on the PR. Uses the same actions-based deployment as deploy.yml,
+# so this temporarily replaces the live site until main is re-deployed.
 
 on:
   issue_comment:
     types: [created]
-  pull_request:
-    types: [closed]
-
-concurrency:
-  group: pr-preview-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
   check-command:
     name: Validate /deploy command
     if: >-
-      github.event_name == 'issue_comment' &&
       github.event.issue.pull_request != null &&
       startsWith(github.event.comment.body, '/deploy')
     runs-on: ubuntu-latest
@@ -77,7 +73,7 @@ jobs:
             core.setOutput('repo', pr.head.repo.full_name);
 
   build:
-    name: Build PR preview
+    name: Build PR
     needs: check-command
     runs-on: ubuntu-latest
     steps:
@@ -127,59 +123,44 @@ jobs:
       - name: Bundle Turf.js libraries
         run: npm run bundle:turf
 
-      - name: Configure base path for PR preview
+      - name: Configure base path for GitHub Pages
         run: |
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          PR_NUMBER="${{ needs.check-command.outputs.pr-number }}"
-          BASE_PATH="${REPO_NAME}/pr-preview/pr-${PR_NUMBER}"
-          sed -i '/\[web\.app\]/a base_path = "'"$BASE_PATH"'"' Dioxus.toml
-          echo "Configured base_path = \"$BASE_PATH\""
+          sed -i '/\[web\.app\]/a base_path = "'"$REPO_NAME"'"' Dioxus.toml
+          echo "Configured base_path = \"$REPO_NAME\""
           cat Dioxus.toml
 
       - name: Build application
         run: dx build --release
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: pr-preview-build
           path: ./target/dx/malaga-bike/release/web/public
-          retention-days: 1
 
   deploy:
-    name: Deploy PR preview
+    name: Deploy to GitHub Pages
     needs: [check-command, build]
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
+      - name: Comment deployment URL on PR
+        uses: actions/github-script@v7
         with:
-          name: pr-preview-build
-          path: ./build
-
-      - name: Deploy PR preview
-        uses: rossjrw/pr-preview-action@v1
-        with:
-          source-dir: ./build
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: deploy
-          pr-number: ${{ needs.check-command.outputs.pr-number }}
-
-  cleanup:
-    name: Remove PR preview
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Remove PR preview
-        uses: rossjrw/pr-preview-action@v1
-        with:
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: remove
+          script: |
+            const url = '${{ steps.deployment.outputs.page_url }}';
+            const sha = '${{ needs.check-command.outputs.pr-head-sha }}';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.issue.number,
+              body: `Deployed \`${sha.slice(0, 7)}\` to ${url}\n\n` +
+                `Note: this replaces the live site. Re-run the main deploy workflow ` +
+                `to restore production.`,
+            });
