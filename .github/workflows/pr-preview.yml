@@ -1,0 +1,185 @@
+name: PR Preview Deploy
+
+# Deploys a pull request preview when a maintainer comments `/deploy` on the PR.
+# Previews are published to the `gh-pages` branch under `pr-preview/pr-<number>/`
+# and removed automatically when the PR is closed.
+#
+# Setup: GitHub Pages must be configured to deploy from the `gh-pages` branch
+# (Settings → Pages → Build and deployment → Source: "Deploy from a branch").
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [closed]
+
+concurrency:
+  group: pr-preview-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-command:
+    name: Validate /deploy command
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null &&
+      startsWith(github.event.comment.body, '/deploy')
+    runs-on: ubuntu-latest
+    outputs:
+      pr-number: ${{ steps.pr.outputs.number }}
+      pr-head-sha: ${{ steps.pr.outputs.sha }}
+      pr-head-repo: ${{ steps.pr.outputs.repo }}
+    steps:
+      - name: Verify commenter has write access
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: permission } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              username: context.payload.comment.user.login,
+            });
+            const allowed = ['admin', 'maintain', 'write'];
+            if (!allowed.includes(permission.permission)) {
+              core.setFailed(
+                `User @${context.payload.comment.user.login} does not have write access ` +
+                `(permission: ${permission.permission}).`
+              );
+            }
+
+      - name: React to comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.reactions.createForIssueComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: context.payload.comment.id,
+              content: 'rocket',
+            });
+
+      - name: Get PR details
+        id: pr
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.issue.number,
+            });
+            core.setOutput('number', pr.number);
+            core.setOutput('sha', pr.head.sha);
+            core.setOutput('repo', pr.head.repo.full_name);
+
+  build:
+    name: Build PR preview
+    needs: check-command
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ needs.check-command.outputs.pr-head-repo }}
+          ref: ${{ needs.check-command.outputs.pr-head-sha }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Cache Dioxus CLI
+        id: cache-dx
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/dx
+          key: ${{ runner.os }}-dx-cli-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-dx-cli-
+
+      - name: Install Dioxus CLI
+        if: steps.cache-dx.outputs.cache-hit != 'true'
+        run: cargo install dioxus-cli
+
+      - name: Verify dx is available
+        run: |
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          dx --version
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bundle Turf.js libraries
+        run: npm run bundle:turf
+
+      - name: Configure base path for PR preview
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          PR_NUMBER="${{ needs.check-command.outputs.pr-number }}"
+          BASE_PATH="${REPO_NAME}/pr-preview/pr-${PR_NUMBER}"
+          sed -i '/\[web\.app\]/a base_path = "'"$BASE_PATH"'"' Dioxus.toml
+          echo "Configured base_path = \"$BASE_PATH\""
+          cat Dioxus.toml
+
+      - name: Build application
+        run: dx build --release
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-preview-build
+          path: ./target/dx/malaga-bike/release/web/public
+          retention-days: 1
+
+  deploy:
+    name: Deploy PR preview
+    needs: [check-command, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-preview-build
+          path: ./build
+
+      - name: Deploy PR preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: ./build
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: deploy
+          pr-number: ${{ needs.check-command.outputs.pr-number }}
+
+  cleanup:
+    name: Remove PR preview
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Remove PR preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: remove
