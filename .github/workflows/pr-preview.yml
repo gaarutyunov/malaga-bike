@@ -1,0 +1,166 @@
+name: PR Deploy
+
+# Deploys a pull request's build to GitHub Pages when a maintainer comments
+# `/deploy` on the PR. Uses the same actions-based deployment as deploy.yml,
+# so this temporarily replaces the live site until main is re-deployed.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  check-command:
+    name: Validate /deploy command
+    if: >-
+      github.event.issue.pull_request != null &&
+      startsWith(github.event.comment.body, '/deploy')
+    runs-on: ubuntu-latest
+    outputs:
+      pr-number: ${{ steps.pr.outputs.number }}
+      pr-head-sha: ${{ steps.pr.outputs.sha }}
+      pr-head-repo: ${{ steps.pr.outputs.repo }}
+    steps:
+      - name: Verify commenter has write access
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: permission } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              username: context.payload.comment.user.login,
+            });
+            const allowed = ['admin', 'maintain', 'write'];
+            if (!allowed.includes(permission.permission)) {
+              core.setFailed(
+                `User @${context.payload.comment.user.login} does not have write access ` +
+                `(permission: ${permission.permission}).`
+              );
+            }
+
+      - name: React to comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.reactions.createForIssueComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: context.payload.comment.id,
+              content: 'rocket',
+            });
+
+      - name: Get PR details
+        id: pr
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.issue.number,
+            });
+            core.setOutput('number', pr.number);
+            core.setOutput('sha', pr.head.sha);
+            core.setOutput('repo', pr.head.repo.full_name);
+
+  build:
+    name: Build PR
+    needs: check-command
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ needs.check-command.outputs.pr-head-repo }}
+          ref: ${{ needs.check-command.outputs.pr-head-sha }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Cache Dioxus CLI
+        id: cache-dx
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/dx
+          key: ${{ runner.os }}-dx-cli-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-dx-cli-
+
+      - name: Install Dioxus CLI
+        if: steps.cache-dx.outputs.cache-hit != 'true'
+        run: cargo install dioxus-cli
+
+      - name: Verify dx is available
+        run: |
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          dx --version
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bundle Turf.js libraries
+        run: npm run bundle:turf
+
+      - name: Configure base path for GitHub Pages
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          sed -i '/\[web\.app\]/a base_path = "'"$REPO_NAME"'"' Dioxus.toml
+          echo "Configured base_path = \"$REPO_NAME\""
+          cat Dioxus.toml
+
+      - name: Build application
+        run: dx build --release
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./target/dx/malaga-bike/release/web/public
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [check-command, build]
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Comment deployment URL on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = '${{ steps.deployment.outputs.page_url }}';
+            const sha = '${{ needs.check-command.outputs.pr-head-sha }}';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.issue.number,
+              body: `Deployed \`${sha.slice(0, 7)}\` to ${url}\n\n` +
+                `Note: this replaces the live site. Re-run the main deploy workflow ` +
+                `to restore production.`,
+            });
