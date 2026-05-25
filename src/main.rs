@@ -25,6 +25,7 @@ const ICON_RULER: Asset = asset!("/assets/ruler.svg");
 const ICON_UPLOAD: Asset = asset!("/assets/upload.svg");
 const ICON_DOWNLOAD: Asset = asset!("/assets/download.svg");
 const ICON_WARNING: Asset = asset!("/assets/warning.svg");
+const ICON_CHEVRON_DOWN: Asset = asset!("/assets/chevron-down.svg");
 
 // Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
 const ICON_PLUS: Asset = asset!("/assets/plus.svg");
@@ -940,14 +941,15 @@ fn App() -> Element {
                                 onclick: move |_| {
                                     modal_collapsed.set(!modal_collapsed());
                                 },
-                                div {
-                                    class: if modal_collapsed() { "arrow-icon down" } else { "arrow-icon up" },
-                                    style: "width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; transition: transform 0.3s;",
+                                img {
+                                    src: ICON_CHEVRON_DOWN,
+                                    alt: if modal_collapsed() { "Expand" } else { "Collapse" },
+                                    class: "chevron-icon",
                                     style: if modal_collapsed() {
-                                        "border-top: 8px solid rgba(0,0,0,0.6); transform: rotate(0deg);"
+                                        "transform: rotate(0deg);"
                                     } else {
-                                        "border-bottom: 8px solid rgba(0,0,0,0.6); transform: rotate(180deg);"
-                                    }
+                                        "transform: rotate(180deg);"
+                                    },
                                 }
                             }
                         }

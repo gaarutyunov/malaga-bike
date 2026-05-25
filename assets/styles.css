@@ -1062,3 +1062,12 @@ button.dock-button[data-active="true"]:hover .dock-icon {
 .error-state .inline-icon {
     filter: invert(20%) sepia(96%) saturate(2880%) hue-rotate(346deg) brightness(91%) contrast(91%) !important;
 }
+
+/* Chevron icon for expand/collapse */
+.chevron-icon {
+    width: 20px !important;
+    height: 20px !important;
+    filter: invert(0%) sepia(0%) saturate(0%) brightness(0%) contrast(100%) opacity(0.6) !important;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    pointer-events: none !important;
+}
