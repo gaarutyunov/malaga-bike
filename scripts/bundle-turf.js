@@ -41,7 +41,7 @@ esbuild.build({
 }).then(() => {
   // Clean up entry file
   fs.unlinkSync(entryPath);
-  console.log('✓ Bundled Turf.js to assets/turf-bundle.js');
+  console.log('[OK] Bundled Turf.js to assets/turf-bundle.js');
   console.log('Done!');
 }).catch((error) => {
   console.error('Error bundling Turf.js:', error);

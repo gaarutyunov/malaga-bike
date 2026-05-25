@@ -15,9 +15,17 @@ const ROUTE_HISTORY_UI_JS: Asset = asset!("/assets/route-history-ui.js");
 // Icon assets used in Rust components
 const ICON_NAV: Asset = asset!("/assets/nav.svg");
 const ICON_ROUTE: Asset = asset!("/assets/route.svg");
-// const ICON_RECORD: Asset = asset!("/assets/record.svg"); // Removed - no longer used
 const ICON_STOP: Asset = asset!("/assets/stop.svg");
 const ICON_HISTORY: Asset = asset!("/assets/history.svg");
+const ICON_CHECK: Asset = asset!("/assets/check.svg");
+const ICON_RESET: Asset = asset!("/assets/reset.svg");
+const ICON_PAUSE: Asset = asset!("/assets/pause.svg");
+const ICON_PLAY: Asset = asset!("/assets/play.svg");
+const ICON_RULER: Asset = asset!("/assets/ruler.svg");
+const ICON_UPLOAD: Asset = asset!("/assets/upload.svg");
+const ICON_DOWNLOAD: Asset = asset!("/assets/download.svg");
+const ICON_WARNING: Asset = asset!("/assets/warning.svg");
+const ICON_CHEVRON_DOWN: Asset = asset!("/assets/chevron-down.svg");
 
 // Icon assets used in JavaScript files (draw-bike-lanes.js, search.js)
 const ICON_PLUS: Asset = asset!("/assets/plus.svg");
@@ -29,6 +37,7 @@ const ICON_COMPASS: Asset = asset!("/assets/compass.svg");
 const ICON_BICYCLE: Asset = asset!("/assets/bicycle.svg");
 const ICON_PIN: Asset = asset!("/assets/pin.svg");
 const ICON_SPEEDOMETER: Asset = asset!("/assets/speedometer.svg");
+const ICON_CLOCK: Asset = asset!("/assets/clock.svg");
 
 #[derive(Debug, Clone, Copy)]
 struct LatLng {
@@ -544,7 +553,11 @@ fn App() -> Element {
                                     app_mode.set(AppMode::Movement);
                                     show_routing.set(false);
                                 },
-                                "✓"
+                                img {
+                                    src: ICON_CHECK,
+                                    alt: "Confirm",
+                                    class: "dock-icon",
+                                }
                             }
 
                             // Reset button
@@ -565,7 +578,11 @@ fn App() -> Element {
                                     // Clear destination marker
                                     web_clear_destination_marker();
                                 },
-                                "↺"
+                                img {
+                                    src: ICON_RESET,
+                                    alt: "Reset",
+                                    class: "dock-icon",
+                                }
                             }
                         }
 
@@ -579,7 +596,11 @@ fn App() -> Element {
                                     web_pause_route_tracking();
                                     app_mode.set(AppMode::Paused);
                                 },
-                                "⏸"
+                                img {
+                                    src: ICON_PAUSE,
+                                    alt: "Pause",
+                                    class: "dock-icon",
+                                }
                             }
 
                             // Stop button
@@ -611,7 +632,11 @@ fn App() -> Element {
                                     web_resume_route_tracking();
                                     app_mode.set(AppMode::Movement);
                                 },
-                                "▶"
+                                img {
+                                    src: ICON_PLAY,
+                                    alt: "Resume",
+                                    class: "dock-icon",
+                                }
                             }
 
                             // Stop button (also available in paused mode)
@@ -682,11 +707,16 @@ fn App() -> Element {
                                     }
                                     div {
                                         class: "lane-length",
+                                        img {
+                                            src: ICON_RULER,
+                                            alt: "Length",
+                                            class: "inline-icon",
+                                        }
                                         {
                                             if lane.length_meters >= 1000.0 {
-                                                format!("📏 {:.2} km", lane.length_meters / 1000.0)
+                                                format!(" {:.2} km", lane.length_meters / 1000.0)
                                             } else {
-                                                format!("📏 {:.0} m", lane.length_meters)
+                                                format!(" {:.0} m", lane.length_meters)
                                             }
                                         }
                                     }
@@ -911,14 +941,15 @@ fn App() -> Element {
                                 onclick: move |_| {
                                     modal_collapsed.set(!modal_collapsed());
                                 },
-                                div {
-                                    class: if modal_collapsed() { "arrow-icon down" } else { "arrow-icon up" },
-                                    style: "width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; transition: transform 0.3s;",
+                                img {
+                                    src: ICON_CHEVRON_DOWN,
+                                    alt: if modal_collapsed() { "Expand" } else { "Collapse" },
+                                    class: "chevron-icon",
                                     style: if modal_collapsed() {
-                                        "border-top: 8px solid rgba(0,0,0,0.6); transform: rotate(0deg);"
+                                        "transform: rotate(0deg);"
                                     } else {
-                                        "border-bottom: 8px solid rgba(0,0,0,0.6); transform: rotate(180deg);"
-                                    }
+                                        "transform: rotate(180deg);"
+                                    },
                                 }
                             }
                         }
@@ -966,7 +997,12 @@ fn App() -> Element {
                                     onclick: move |_| {
                                         web_export_routes();
                                     },
-                                    "📤 Export"
+                                    img {
+                                        src: ICON_UPLOAD,
+                                        alt: "Export",
+                                        class: "inline-icon",
+                                    }
+                                    " Export"
                                 }
                                 button {
                                     id: "import-routes-button",
@@ -976,7 +1012,12 @@ fn App() -> Element {
                                     onclick: move |_| {
                                         web_import_routes();
                                     },
-                                    "📥 Import"
+                                    img {
+                                        src: ICON_DOWNLOAD,
+                                        alt: "Import",
+                                        class: "inline-icon",
+                                    }
+                                    " Import"
                                 }
                             }
                         }
@@ -996,7 +1037,12 @@ fn App() -> Element {
                         id: "error-message",
                         class: "error-state",
                         style: "position: absolute; top: 10px; right: 10px; z-index: 1001; max-width: 300px;",
-                        "⚠️ {err}"
+                        img {
+                            src: ICON_WARNING,
+                            alt: "Warning",
+                            class: "inline-icon",
+                        }
+                        " {err}"
                     }
                 }
             }
@@ -1064,6 +1110,16 @@ fn web_setup_asset_paths() {
         &asset_paths,
         &"pin".into(),
         &JsValue::from_str(&ICON_PIN.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"ruler".into(),
+        &JsValue::from_str(&ICON_RULER.to_string()),
+    );
+    let _ = js_sys::Reflect::set(
+        &asset_paths,
+        &"clock".into(),
+        &JsValue::from_str(&ICON_CLOCK.to_string()),
     );
 
     // Attach to window
