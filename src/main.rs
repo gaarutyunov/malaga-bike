@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 // Static assets using Dioxus asset macro
 const BIKE_LANES_URL: Asset = asset!("/assets/carriles-bici.geojson");
 const STYLES_CSS: Asset = asset!("/assets/styles.css");
+const FAVICON: Asset = asset!("/assets/icon.png");
 
 // JavaScript assets
 const TURF_BUNDLE_JS: Asset = asset!("/assets/turf-bundle.js");
@@ -351,6 +352,9 @@ fn App() -> Element {
             name: "viewport",
             content: "width=device-width, initial-scale=1.0, viewport-fit=cover"
         }
+
+        // Set favicon using asset macro
+        document::Link { rel: "icon", href: FAVICON }
 
         // Load CSS stylesheet using asset macro
         document::Stylesheet { href: STYLES_CSS }
