@@ -1,100 +1,44 @@
-name: PR Deploy
-
-# Deploys a pull request's build to GitHub Pages when a maintainer comments
-# `/deploy` on the PR. Uses the same actions-based deployment as deploy.yml,
-# so this temporarily replaces the live site until main is re-deployed.
+# PR previews via rossjrw/pr-preview-action.
+# Builds the Dioxus/WASM app under a per-PR sub-path and publishes it to
+# gh-pages at pr-preview/pr-<N>/, cleaning up when the PR closes. Replaces the
+# old `/deploy` comment workflow that overwrote the live production site.
+name: PR Preview
 
 on:
-  issue_comment:
-    types: [created]
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
 
+# Required for the action to push to the gh-pages branch and comment.
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: pr-preview-${{ github.event.number }}
+  cancel-in-progress: true
 
 jobs:
-  check-command:
-    name: Validate /deploy command
-    if: >-
-      github.event.issue.pull_request != null &&
-      startsWith(github.event.comment.body, '/deploy')
-    runs-on: ubuntu-latest
-    outputs:
-      pr-number: ${{ steps.pr.outputs.number }}
-      pr-head-sha: ${{ steps.pr.outputs.sha }}
-      pr-head-repo: ${{ steps.pr.outputs.repo }}
-    steps:
-      - name: Verify commenter has write access
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { data: permission } = await github.rest.repos.getCollaboratorPermissionLevel({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              username: context.payload.comment.user.login,
-            });
-            const allowed = ['admin', 'maintain', 'write'];
-            if (!allowed.includes(permission.permission)) {
-              core.setFailed(
-                `User @${context.payload.comment.user.login} does not have write access ` +
-                `(permission: ${permission.permission}).`
-              );
-            }
-
-      - name: React to comment
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.reactions.createForIssueComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              comment_id: context.payload.comment.id,
-              content: 'rocket',
-            });
-
-      - name: Get PR details
-        id: pr
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { data: pr } = await github.rest.pulls.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.payload.issue.number,
-            });
-            core.setOutput('number', pr.number);
-            core.setOutput('sha', pr.head.sha);
-            core.setOutput('repo', pr.head.repo.full_name);
-
-  build:
-    name: Build PR
-    needs: check-command
+  preview:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout PR head
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          repository: ${{ needs.check-command.outputs.pr-head-repo }}
-          ref: ${{ needs.check-command.outputs.pr-head-sha }}
 
       - name: Install Rust toolchain
+        if: github.event.action != 'closed'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
 
       - name: Setup Rust cache
+        if: github.event.action != 'closed'
         uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
 
       - name: Cache Dioxus CLI
         id: cache-dx
+        if: github.event.action != 'closed'
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/dx
@@ -103,64 +47,49 @@ jobs:
             ${{ runner.os }}-dx-cli-
 
       - name: Install Dioxus CLI
-        if: steps.cache-dx.outputs.cache-hit != 'true'
+        if: github.event.action != 'closed' && steps.cache-dx.outputs.cache-hit != 'true'
         run: cargo install dioxus-cli
 
       - name: Verify dx is available
+        if: github.event.action != 'closed'
         run: |
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           dx --version
 
       - name: Setup Node.js
+        if: github.event.action != 'closed'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install npm dependencies
+        if: github.event.action != 'closed'
         run: npm ci
 
       - name: Bundle Turf.js libraries
+        if: github.event.action != 'closed'
         run: npm run bundle:turf
 
-      - name: Configure base path for GitHub Pages
+      - name: Configure base path for the preview sub-path
+        if: github.event.action != 'closed'
+        # base_path must match the preview sub-path so /assets/ resolve under
+        # <repo>/pr-preview/pr-<N>/.
         run: |
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          sed -i '/\[web\.app\]/a base_path = "'"$REPO_NAME"'"' Dioxus.toml
-          echo "Configured base_path = \"$REPO_NAME\""
+          PREVIEW_PATH="$REPO_NAME/pr-preview/pr-${{ github.event.number }}"
+          sed -i '/\[web\.app\]/a base_path = "'"$PREVIEW_PATH"'"' Dioxus.toml
+          echo "Configured base_path = \"$PREVIEW_PATH\""
           cat Dioxus.toml
 
       - name: Build application
+        if: github.event.action != 'closed'
         run: dx build --release
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Deploy preview
+        uses: rossjrw/pr-preview-action@v1
         with:
-          path: ./target/dx/malaga-bike/release/web/public
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: [check-command, build]
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-      - name: Comment deployment URL on PR
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const url = '${{ steps.deployment.outputs.page_url }}';
-            const sha = '${{ needs.check-command.outputs.pr-head-sha }}';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.issue.number,
-              body: `Deployed \`${sha.slice(0, 7)}\` to ${url}\n\n` +
-                `Note: this replaces the live site. Re-run the main deploy workflow ` +
-                `to restore production.`,
-            });
+          source-dir: ./target/dx/malaga-bike/release/web/public
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: auto
