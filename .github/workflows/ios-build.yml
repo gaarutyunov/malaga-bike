@@ -1,0 +1,144 @@
+name: iOS Build
+
+on:
+  pull_request:
+    branches:
+      - '**'
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'Cargo.toml'
+      - 'Dioxus.toml'
+      - '.github/workflows/ios-build.yml'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      sign_build:
+        description: 'Sign the iOS build (requires secrets)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build-ios:
+    name: Build iOS App
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          shared-key: ios-build
+
+      - name: Cache Dioxus CLI
+        id: cache-dx
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/dx
+          key: ${{ runner.os }}-dx-cli-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-dx-cli-
+
+      - name: Install Dioxus CLI
+        if: steps.cache-dx.outputs.cache-hit != 'true'
+        run: cargo install dioxus-cli
+
+      - name: Verify dx is available
+        run: |
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          dx --version
+
+      - name: Select Xcode version
+        run: sudo xcode-select -s /Applications/Xcode_15.2.app/Contents/Developer
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install iOS Simulator
+        run: |
+          xcrun simctl list devices available
+          # Create simulator if needed
+          xcrun simctl create "iPhone 15" "iPhone 15" || true
+
+      - name: Build for iOS Simulator (unsigned)
+        if: ${{ !inputs.sign_build }}
+        run: |
+          echo "Building unsigned iOS app for CI verification..."
+          dx build --platform ios
+        env:
+          # Skip code signing for CI builds
+          CODE_SIGN_IDENTITY: ""
+          CODE_SIGNING_REQUIRED: "NO"
+          CODE_SIGNING_ALLOWED: "NO"
+
+      - name: Build for iOS Device (signed)
+        if: ${{ inputs.sign_build && secrets.IOS_CERTIFICATE_BASE64 != '' }}
+        run: |
+          echo "Building signed iOS app..."
+          # Configure signing (requires secrets to be set)
+          dx build --platform ios --release
+        env:
+          # These would be set from repository secrets
+          DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+          CODE_SIGN_IDENTITY: ${{ secrets.CODE_SIGN_IDENTITY }}
+
+      - name: List build artifacts
+        run: |
+          echo "Build output directory:"
+          ls -la target/dx/malaga-bike/release/ios/ || echo "Release build not found"
+          ls -la target/dx/malaga-bike/debug/ios/ || echo "Debug build not found"
+
+      - name: Upload iOS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-app-${{ github.sha }}
+          path: |
+            target/dx/malaga-bike/*/ios/build/
+            target/dx/malaga-bike/*/ios/*.xcodeproj/
+          retention-days: 14
+
+      - name: Check build success
+        run: |
+          if [ -d "target/dx/malaga-bike/debug/ios" ] || [ -d "target/dx/malaga-bike/release/ios" ]; then
+            echo "✅ iOS build completed successfully"
+            exit 0
+          else
+            echo "❌ iOS build failed - no output directory found"
+            exit 1
+          fi
+
+      - name: Add PR comment
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const status = '${{ job.status }}' === 'success' ? '✅' : '❌';
+            const message = `${status} iOS build ${{ job.status }}
+
+            **Build Details:**
+            - Platform: iOS (Simulator)
+            - Runner: macOS
+            - Commit: ${{ github.sha }}
+
+            ${status === '✅' ? 'The iOS app built successfully! 🎉' : 'The iOS build failed. Check the logs for details.'}`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: message
+            });
